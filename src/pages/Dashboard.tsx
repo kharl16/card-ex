@@ -61,6 +61,7 @@ import { FreeAccessBanner } from "@/components/dashboard/FreeAccessBanner";
 import { hasCardAccess } from "@/lib/freeAccess";
 import { Presentation as PresentationIcon, Crown, ChevronRight } from "lucide-react";
 import { DashboardQuadrantTiles } from "@/components/dashboard/DashboardQuadrantTiles";
+import { GlobalItemsOverview } from "@/components/dashboard/GlobalItemsOverview";
 import { ExecutiveCockpit } from "@/components/dashboard/ExecutiveCockpit";
 import { GlobalSearch } from "@/components/dashboard/GlobalSearch";
 import { ProgressTracker } from "@/components/dashboard/ProgressTracker";
@@ -606,6 +607,8 @@ export default function Dashboard() {
             )}
           </div>
         </section>
+
+        {isSuperAdmin && <GlobalItemsOverview />}
 
         {!loading && profile?.id && (
           <section aria-label="Referral commissions" className="space-y-3">
