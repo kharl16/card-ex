@@ -1077,6 +1077,7 @@ export type Database = {
           is_template: boolean
           last_design_patch_id: string | null
           last_name: string | null
+          linked_template_id: string | null
           location: string | null
           logo_url: string | null
           love_language_result: Json | null
@@ -1146,6 +1147,7 @@ export type Database = {
           is_template?: boolean
           last_design_patch_id?: string | null
           last_name?: string | null
+          linked_template_id?: string | null
           location?: string | null
           logo_url?: string | null
           love_language_result?: Json | null
@@ -1215,6 +1217,7 @@ export type Database = {
           is_template?: boolean
           last_design_patch_id?: string | null
           last_name?: string | null
+          linked_template_id?: string | null
           location?: string | null
           logo_url?: string | null
           love_language_result?: Json | null
@@ -1271,6 +1274,13 @@ export type Database = {
             columns: ["last_design_patch_id"]
             isOneToOne: false
             referencedRelation: "admin_patches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cards_linked_template_id_fkey"
+            columns: ["linked_template_id"]
+            isOneToOne: false
+            referencedRelation: "card_templates"
             referencedColumns: ["id"]
           },
           {

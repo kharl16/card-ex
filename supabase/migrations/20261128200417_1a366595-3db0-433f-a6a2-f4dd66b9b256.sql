@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.sync_linked_template_cards() FROM PUBLIC, anon, authenticated;

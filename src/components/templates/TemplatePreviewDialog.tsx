@@ -37,6 +37,7 @@ export function TemplatePreviewDialog({
     id: `tpl-preview-${template.id}`,
     user_id: template.owner_id,
     company_id: null,
+    linked_template_id: null,
     products_carousel_url: null,
     products_carousel_url_digits: null,
     slug: "preview",

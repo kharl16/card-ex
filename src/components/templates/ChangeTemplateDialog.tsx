@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { buildTemplateDesignUpdate } from "@/lib/templateApplication";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface ChangeTemplateDialogProps {
   card: Tables<"cards">;
@@ -47,6 +48,8 @@ export function ChangeTemplateDialog({
 }: ChangeTemplateDialogProps) {
   const [pending, setPending] = useState<CardTemplate | null>(null);
   const [applying, setApplying] = useState(false);
+  const [stayLinked, setStayLinked] = useState(true);
+  const [allMyCards, setAllMyCards] = useState(false);
 
   const handleApply = async () => {
     if (!pending) return;
@@ -55,16 +58,21 @@ export function ChangeTemplateDialog({
       const snapshot = pending.layout_data as LayoutData;
 
       // Update only design + carousel content fields.
-      const { error } = await supabase
-        .from("cards")
-        .update(buildTemplateDesignUpdate(snapshot))
-        .eq("id", card.id)
-        .select("id")
-        .single();
+      const update = {
+        ...buildTemplateDesignUpdate(snapshot),
+        linked_template_id: stayLinked ? pending.id : null,
+      } as any;
+      const query = supabase.from("cards").update(update);
+      const { data, error } = allMyCards
+        ? await query.eq("user_id", card.user_id).select("id")
+        : await query.eq("id", card.id).select("id");
 
       if (error) throw error;
 
-      toast.success(`Template "${pending.name}" applied. Your personal info was kept.`);
+      const n = data?.length ?? 1;
+      toast.success(
+        `Template "${pending.name}" applied to ${n} card${n === 1 ? "" : "s"}${stayLinked ? " and linked for automatic updates" : ""}. Personal info was kept.`,
+      );
       setPending(null);
       onOpenChange(false);
       onApplied();
@@ -112,6 +120,16 @@ export function ChangeTemplateDialog({
               will be preserved. This cannot be undone automatically.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <div className="space-y-3">
+            <label className="flex min-h-[44px] items-center gap-3 rounded-xl border border-primary/25 p-3">
+              <Checkbox checked={stayLinked} onCheckedChange={(v) => setStayLinked(v === true)} />
+              <span className="text-sm"><b>Stay linked</b> — update automatically when this template changes</span>
+            </label>
+            <label className="flex min-h-[44px] items-center gap-3 rounded-xl border border-primary/25 p-3">
+              <Checkbox checked={allMyCards} onCheckedChange={(v) => setAllMyCards(v === true)} />
+              <span className="text-sm"><b>Apply to all my cards</b>, not just this one</span>
+            </label>
+          </div>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={applying}>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={handleApply} disabled={applying}>

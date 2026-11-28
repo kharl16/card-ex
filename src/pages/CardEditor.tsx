@@ -45,6 +45,7 @@ import ProductImageManager from "@/components/ProductImageManager";
 import CardView, { SocialLink, ProductImage } from "@/components/CardView";
 import { SaveTemplateDialog } from "@/components/templates/SaveTemplateDialog";
 import { ChangeTemplateDialog } from "@/components/templates/ChangeTemplateDialog";
+import { LinkedTemplateBanner } from "@/components/templates/LinkedTemplateBanner";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePublishLimit } from "@/hooks/usePublishLimit";
 import { getPublicCardUrl } from "@/lib/cardUrl";
@@ -1105,6 +1106,7 @@ export default function CardEditor() {
       <main className="w-full max-w-full overflow-x-hidden px-3 sm:px-4 py-4 sm:py-6 mx-auto grid gap-4 sm:gap-6 grid-cols-1 lg:grid-cols-2">
         {/* Editor Column */}
         <div className="w-full max-w-full overflow-x-hidden space-y-4">
+          <LinkedTemplateBanner card={card} onChanged={loadCard} />
           <FreeAccessBanner card={card as any} />
           {/* Mode Switcher & Admin Controls */}
           <div className="flex flex-col gap-3 pb-4 border-b border-border/50">
