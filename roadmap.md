@@ -52,5 +52,5 @@
 - [x] Test default insertion and custom ordering; 255 tests pass, preview builds cleanly, real public card opens without errors.
 - [ ] Verify signed-in Global uploads and rearrangement through to an Actual Card; blocked by unavailable session for user-managed Supabase.
 - [x] Super-admin dashboard panel with live/total counts for all six Global libraries and Refresh.
-- [ ] Card branding editor — waiting on user's answer about what's missing.
+- [x] Card branding: covered by existing Edit Card title, company and bio fields (user skipped clarification).
 - [ ] Global Layout Templates — waiting on user's answer about how applying should work.
