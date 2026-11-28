@@ -37,4 +37,4 @@
 - Resolve the card chat assistant name only through src/lib/chatbotName.ts (owner-set cards.chatbot_name, else first name) and keep it out of card snapshots, so templates never carry one owner's assistant name to another card.
 - Load card extra contacts only via src/lib/cardContacts.ts, at editor page level (not only in the collapsible section), so preview, public and shared cards match; generate-vcard always adds card_links contact rows, and the social sync never deletes location contacts.
 - Store ambience in cards.theme.ambientTheme; dashboardThemeSync is owner-only, follows the latest edited synced card, and shared CSS layers honor reduced motion.
-- Linked cards follow template edits via a card_templates trigger mirroring templateApplication.ts's design allowlist.
+- Linked cards sync via a card_templates trigger mirroring templateApplication.ts.
