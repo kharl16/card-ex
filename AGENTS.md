@@ -36,6 +36,5 @@
 - Surface super-admin entry points (Super Admin Console, GCash Payments) from the dashboard and every admin menu, gated by the resolved super-admin role, so admin tools never depend on visiting Resources first.
 - Resolve the card chat assistant name only through src/lib/chatbotName.ts (owner-set cards.chatbot_name, else first name) and keep it out of card snapshots, so templates never carry one owner's assistant name to another card.
 - Load card extra contacts only via src/lib/cardContacts.ts, at editor page level (not only in the collapsible section), so preview, public and shared cards match; generate-vcard always adds card_links contact rows, and the social sync never deletes location contacts.
-- Below sm, compact cockpit spacing but keep 48px actions above secondary details.
 - Store ambience in cards.theme.ambientTheme; dashboardThemeSync is owner-only, follows the latest edited synced card, and shared CSS layers honor reduced motion.
-- Sync linked template cards in a card_templates AFTER UPDATE trigger using the same design-field allowlist as templateApplication.ts, so linked cards follow template changes without copying identity fields.
+- Linked cards follow template edits via a card_templates trigger mirroring templateApplication.ts's design allowlist.
