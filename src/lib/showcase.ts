@@ -225,8 +225,12 @@ export function buildShowcaseCategories(
   ];
 
   const ownVideos = normalizeVideos(card?.video_items);
-  const ownUrls = new Set(ownVideos.map((v) => v.url));
-  const videos = [...ownVideos, ...(globals.videos ?? []).filter((v) => !ownUrls.has(v.url))];
+  // Keep member media untouched in its existing sequence, then append the
+  // complete Global groups. A member copy must not remove a library entry.
+  // Rebase order across groups: cover photos and videos have independent
+  // library indices, while the classic renderer sorts this combined list.
+  const videos = [...ownVideos, ...normalizeVideos(globals.videos)]
+    .map((video, order) => ({ ...video, order }));
 
   const byKey: Record<CarouselKey, { images: CarouselImage[]; videos: VideoItem[] }> = {
     brochure: { images: brochureImages, videos: [] },
