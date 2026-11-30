@@ -1064,6 +1064,10 @@ export default function AdminCards() {
             <Images className="h-4 w-4" />
             Global Cover Photos
           </Button>
+          <Button onClick={() => navigate("/admin/global-layout-templates")} variant="outline" className="gap-2">
+            <LayoutTemplate className="h-4 w-4" />
+            Global Layout Templates
+          </Button>
           <Button onClick={() => setShowCreateUserDialog(true)} variant="outline" className="gap-2">
             <UserPlus className="h-4 w-4" />
             Create New User

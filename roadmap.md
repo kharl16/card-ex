@@ -54,3 +54,7 @@
 - [x] Super-admin dashboard panel with live/total counts for all six Global libraries and Refresh.
 - [x] Card branding: covered by existing Edit Card title, company and bio fields (user skipped clarification).
 - [x] Linked layout templates: apply with Stay linked / all my cards; owners push updates from Edit Card.
+- [x] Add owner-only public-card branding panel for title, subtitle and description using existing title, company and bio fields.
+- [x] Add dedicated Global Layout Templates page with create, preview, linked updates and apply-to-all-owned-cards actions.
+- [x] Test branding ownership and shared-layout application: 38 focused tests pass; public cards verified on phone/laptop, editing hidden from visitors, layout page requires sign-in, preview builds cleanly.
+- [ ] Verify real signed-in branding save and shared-layout create/apply/update; blocked by unavailable session for user-managed Supabase.

@@ -20,6 +20,7 @@ import DashboardActivity from "./pages/DashboardActivity";
 import DashboardPresentations from "./pages/DashboardPresentations";
 import DashboardProfile from "./pages/DashboardProfile";
 import DashboardSettings from "./pages/DashboardSettings";
+import GlobalLayoutTemplates from "./pages/GlobalLayoutTemplates";
 import Workspace from "./pages/Workspace";
 
 import PublicCard from "./pages/PublicCard";
@@ -132,6 +133,8 @@ const AnimatedRoutes = () => {
             </PageTransition>
           }
         />
+        <Route path="/dashboard/layout-templates" element={<PageTransition><RequireAuth><GlobalLayoutTemplates /></RequireAuth></PageTransition>} />
+        <Route path="/admin/global-layout-templates" element={<PageTransition><RequireAuth><GlobalLayoutTemplates /></RequireAuth></PageTransition>} />
         <Route
           path="/dashboard/activity"
           element={

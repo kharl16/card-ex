@@ -19,6 +19,7 @@ import { Link } from "react-router-dom";
 import { setHomeScreenIdentity } from "@/lib/homeScreenIdentity";
 import AmbientThemeBackground from "@/components/ambient/AmbientThemeBackground";
 import { getCardAmbientTheme } from "@/lib/ambientThemes";
+import PublicCardBrandingPanel from "@/components/PublicCardBrandingPanel";
 
 type CardData = Tables<"cards">;
 
@@ -288,6 +289,7 @@ export default function PublicCard({ customSlug = false }: PublicCardProps) {
     >
       <AmbientThemeBackground theme={ambientTheme} />
       <div data-card-page className="relative z-10 mx-auto max-w-2xl overflow-x-hidden">
+        <PublicCardBrandingPanel card={card} onSaved={setCard} />
         <CardView
           card={cardWithEffectiveTheme}
           socialLinks={socialLinks}

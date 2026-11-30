@@ -610,6 +610,11 @@ export default function Dashboard() {
 
         {isSuperAdmin && <GlobalItemsOverview />}
 
+        <Button variant="outline" className="min-h-12 w-full justify-between gap-3 border-primary/35" onClick={() => navigate("/dashboard/layout-templates")}>
+          <span className="flex items-center gap-3"><Palette className="h-5 w-5 text-primary" />Global Layout Templates</span>
+          <ChevronRight className="h-5 w-5 shrink-0" />
+        </Button>
+
         {!loading && profile?.id && (
           <section aria-label="Referral commissions" className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">

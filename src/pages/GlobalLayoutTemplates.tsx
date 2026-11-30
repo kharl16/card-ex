@@ -1,0 +1,110 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Eye, LayoutTemplate, Link2, Loader2, Pencil, Plus, RefreshCw, UploadCloud } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useTemplates, type CardTemplate } from "@/hooks/useTemplates";
+import type { Tables } from "@/integrations/supabase/types";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
+import PageBackButton from "@/components/PageBackButton";
+import { SaveTemplateDialog } from "@/components/templates/SaveTemplateDialog";
+import { TemplatePreviewDialog } from "@/components/templates/TemplatePreviewDialog";
+import { MyTemplatesManager } from "@/components/templates/MyTemplatesManager";
+import { applyLayoutToOwnedCards, updateOwnedLayout } from "@/lib/layoutTemplateActions";
+
+export default function GlobalLayoutTemplates() {
+  const { user } = useAuth();
+  const { templates, loading, loadTemplates } = useTemplates();
+  const [cards, setCards] = useState<Tables<"cards">[]>([]);
+  const [cardsLoading, setCardsLoading] = useState(true);
+  const [sourceId, setSourceId] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [manageOpen, setManageOpen] = useState(false);
+  const [preview, setPreview] = useState<CardTemplate | null>(null);
+  const [pending, setPending] = useState<{ template: CardTemplate; action: "apply" | "update" } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const source = cards.find(card => card.id === sourceId);
+
+  const loadCards = useCallback(async () => {
+    if (!user) { setCardsLoading(false); return; }
+    setCardsLoading(true);
+    setError(null);
+    const { data, error: readError } = await supabase.from("cards").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
+    if (readError) setError("Couldn't load your cards. Please refresh to try again.");
+    else {
+      setCards(data ?? []);
+      setSourceId(current => data?.some(card => card.id === current) ? current : data?.[0]?.id ?? "");
+    }
+    setCardsLoading(false);
+  }, [user?.id]);
+  useEffect(() => { void loadCards(); }, [loadCards]);
+
+  const confirm = async () => {
+    if (!pending || !user || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (pending.action === "apply") {
+        const count = await applyLayoutToOwnedCards(pending.template, user.id);
+        toast.success(`Layout applied and linked to ${count} of your cards.`);
+      } else {
+        if (!source) throw new Error("Choose a source card.");
+        await updateOwnedLayout(pending.template, source, user.id);
+        toast.success("Layout updated. Linked cards now follow the new design.");
+      }
+      setPending(null);
+      await Promise.all([loadCards(), loadTemplates()]);
+    } catch { setError("Couldn't save this layout change. Please try again."); }
+    finally { setBusy(false); }
+  };
+
+  const own = templates.filter(template => template.owner_id === user?.id);
+  const shared = templates.filter(template => template.owner_id !== user?.id);
+  const renderTemplates = (items: CardTemplate[]) => <div className="grid gap-5 sm:grid-cols-2">
+    {items.map(template => {
+      const linked = cards.filter(card => card.linked_template_id === template.id).length;
+      const photo = template.thumbnail_url || template.layout_data.cover_url;
+      return <article key={template.id} className="overflow-hidden rounded-lg border border-primary/35 bg-card glass-shimmer">
+        {photo ? <img src={photo} alt="" className="aspect-[3/1] w-full object-cover" loading="lazy" /> : <div className="flex aspect-[3/1] items-center justify-center bg-muted"><LayoutTemplate className="h-10 w-10 text-primary" /></div>}
+        <div className="space-y-4 p-4 sm:p-5">
+          <div><h3 className="break-words text-lg font-semibold text-foreground">{template.name}</h3>{template.description && <p className="mt-1 break-words text-sm text-muted-foreground">{template.description}</p>}</div>
+          <div className="flex flex-wrap items-center gap-3 text-sm"><span className="capitalize text-muted-foreground">{template.visibility}</span><span className="flex items-center gap-1.5 text-primary"><Link2 className="h-4 w-4" />{linked} of your cards linked</span></div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" className="min-h-11 gap-2" onClick={() => setPreview(template)}><Eye className="h-4 w-4" />Preview</Button>
+            <Button className="min-h-11 gap-2" disabled={!cards.length || cardsLoading} onClick={() => setPending({ template, action: "apply" })}><Link2 className="h-4 w-4" />Apply to all my cards</Button>
+            {template.owner_id === user?.id && <Button variant="outline" className="min-h-11 gap-2" disabled={!source} onClick={() => setPending({ template, action: "update" })}><UploadCloud className="h-4 w-4" />Update from source card</Button>}
+          </div>
+        </div>
+      </article>;
+    })}
+  </div>;
+
+  return <main className="min-h-screen overflow-x-hidden bg-background px-4 py-6 pb-24 text-foreground sm:px-8">
+    <div className="mx-auto max-w-5xl space-y-8">
+      <header className="flex flex-wrap items-center gap-3"><PageBackButton /><div className="min-w-0 flex-1"><h1 className="text-2xl font-bold sm:text-3xl">Global Layout Templates</h1><p className="mt-1 text-sm text-muted-foreground">{own.length} saved layouts · {cards.length} cards</p></div><Button variant="outline" className="min-h-11 gap-2" disabled={loading || cardsLoading} onClick={() => { void loadCards(); void loadTemplates(); }}><RefreshCw className={`h-4 w-4 ${loading || cardsLoading ? "animate-spin" : ""}`} />Refresh</Button></header>
+      <section className="space-y-4 border-y border-primary/25 py-5" aria-label="Layout source">
+        <Label htmlFor="layout-source">Source card</Label>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <Select value={sourceId} onValueChange={setSourceId} disabled={cardsLoading || !cards.length}><SelectTrigger id="layout-source" className="min-h-12 sm:max-w-sm"><SelectValue placeholder={cardsLoading ? "Loading cards…" : "Choose your card"} /></SelectTrigger><SelectContent>{cards.map(card => <SelectItem key={card.id} value={card.id}>{card.full_name} · {card.custom_slug || card.slug}</SelectItem>)}</SelectContent></Select>
+          {source && <Button asChild variant="outline" className="min-h-11 gap-2"><Link to={`/cards/${source.id}/edit`}><Pencil className="h-4 w-4" />Edit source layout</Link></Button>}
+          <Button className="min-h-11 gap-2" disabled={!source} onClick={() => setSaveOpen(true)}><Plus className="h-4 w-4" />Create layout</Button>
+        </div>
+        {!cardsLoading && !cards.length && !error && <p className="text-sm text-muted-foreground">No source cards yet.</p>}
+      </section>
+      {error && !pending && <p role="alert" className="text-destructive">{error}</p>}
+      {loading ? <Loader2 aria-label="Loading layouts" className="mx-auto h-8 w-8 animate-spin text-primary" /> : <>
+        <section className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">My shared layouts</h2><Button variant="outline" className="min-h-11 gap-2" onClick={() => setManageOpen(true)}><Pencil className="h-4 w-4" />Manage layouts</Button></div>{own.length ? renderTemplates(own) : <p className="py-6 text-muted-foreground">No saved layouts yet.</p>}</section>
+        {shared.length > 0 && <section className="space-y-4"><h2 className="text-xl font-semibold">Available shared layouts</h2>{renderTemplates(shared)}</section>}
+      </>}
+    </div>
+    {source && <SaveTemplateDialog open={saveOpen} onOpenChange={setSaveOpen} card={source} onSaved={() => { void loadTemplates(); }} />}
+    <MyTemplatesManager open={manageOpen} onOpenChange={value => { setManageOpen(value); if (!value) void loadTemplates(); }} />
+    <TemplatePreviewDialog template={preview} open={!!preview} onOpenChange={value => { if (!value) setPreview(null); }} onSelect={template => { setPreview(null); setPending({ template, action: "apply" }); }} />
+    <AlertDialog open={!!pending} onOpenChange={value => { if (!value && !busy) { setPending(null); setError(null); } }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{pending?.action === "apply" ? `Apply “${pending.template.name}” to all ${cards.length} cards?` : `Update “${pending?.template.name}”?`}</AlertDialogTitle><AlertDialogDescription>{pending?.action === "apply" ? "Your cards will stay linked and follow future layout changes. Their design, theme and showcase content will be replaced; names, title, subtitle, description, contacts and payment details stay unchanged." : `Use the saved design of ${source?.full_name ?? "your source card"}. All cards linked to this template will receive its updated theme and showcase content. Personal branding and contacts stay unchanged.`}</AlertDialogDescription></AlertDialogHeader>{error && <p role="alert" className="text-sm text-destructive">{error}</p>}<AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel><Button onClick={confirm} disabled={busy} className="min-h-11 gap-2">{busy && <Loader2 className="h-4 w-4 animate-spin" />}{pending?.action === "apply" ? "Apply and link all my cards" : "Update linked layout"}</Button></AlertDialogFooter></AlertDialogContent></AlertDialog>
+  </main>;
+}
