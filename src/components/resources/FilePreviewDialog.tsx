@@ -11,6 +11,7 @@ import { uploadOptimizedFile } from "@/lib/images/uploadOptimizedFile";
 import { preloadImage } from "@/lib/images/lightboxPreloadCache";
 import { resourceImageUrl } from "@/lib/resourceImage";
 import { supabase } from "@/integrations/supabase/client";
+import type { TablesUpdate } from "@/integrations/supabase/types";
 import { toast } from "sonner";
 import { useResources } from "@/contexts/ResourcesContext";
 
@@ -489,11 +490,11 @@ function FilePreviewDialogInner({
 
   // --- Super-admin image replace / remove (image only, details untouched) ---
   const setImage = async (fileId: number, url: string | null, slotIndex: number) => {
-    const column = slotIndex === 1 ? "images_2" : "images";
+    const update: TablesUpdate<"files_repository"> = slotIndex === 1 ? { images_2: url } : { images: url };
     setImageBusy(true);
     const { error } = await supabase
       .from("files_repository")
-      .update({ [column]: url })
+      .update(update)
       .eq("id", fileId);
     setImageBusy(false);
     if (error) {

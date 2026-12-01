@@ -5,7 +5,7 @@ import { getDeviceFingerprint, clearDeviceToken, type DeviceFingerprint } from "
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Shield, ShieldCheck, ShieldAlert, LogOut, Mail, Loader2, MailCheck, MailX, KeyRound } from "lucide-react";
+import { Shield, ShieldCheck, ShieldAlert, LogOut, Mail, Loader2, MailCheck, MailX } from "lucide-react";
 import { toast } from "sonner";
 import CardExLogo from "@/assets/Card-Ex-Logo-sparkle.webp";
 
@@ -303,30 +303,6 @@ export default function RequireTrustedDevice({ children }: { children: React.Rea
     await checkDevice();
   };
 
-  const [revealedOtp, setRevealedOtp] = useState<string | null>(null);
-  const [revealing, setRevealing] = useState(false);
-
-
-  const handleRevealFallback = async () => {
-    if (state.phase !== "pending") return;
-    setRevealing(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("device-auth", {
-        body: { action: "reveal_fallback_otp", request_id: state.requestId },
-      });
-      if (error) throw error;
-      if (data?.otp) {
-        setRevealedOtp(data.otp);
-        setOtp(data.otp);
-        toast.success("Backup code retrieved");
-      }
-    } catch (e: any) {
-      toast.error(await friendlyError(e, "We couldn't retrieve your backup code. Please try again."));
-    } finally {
-      setRevealing(false);
-    }
-  };
-
   const handleSignOut = async () => {
     clearDeviceToken();
     await supabase.auth.signOut();
@@ -449,7 +425,7 @@ export default function RequireTrustedDevice({ children }: { children: React.Rea
                   <MailX className="h-4 w-4 mt-0.5 text-destructive flex-shrink-0" />
                   <div className="flex-1">
                     <p className="font-medium text-destructive">Email delivery failed</p>
-                    <p className="text-xs text-muted-foreground">Use the backup code below to continue.</p>
+                    <p className="text-xs text-muted-foreground">Start over to send a fresh code to your email.</p>
                   </div>
                 </div>
               )}
@@ -463,23 +439,10 @@ export default function RequireTrustedDevice({ children }: { children: React.Rea
                 inputMode="numeric"
               />
 
-              {/* Backup code reveal — only when email failed */}
-              {state.emailStatus === "failed" && !revealedOtp && (
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={handleRevealFallback}
-                  disabled={revealing}
-                >
-                  {revealing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <KeyRound className="h-4 w-4 mr-2" />}
-                  Show backup verification code
+              {state.emailStatus === "failed" && (
+                <Button variant="outline" className="w-full" onClick={handleStartOver}>
+                  Start over & resend email
                 </Button>
-              )}
-              {revealedOtp && (
-                <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-center">
-                  <p className="text-xs text-muted-foreground mb-1">Backup code (already filled in)</p>
-                  <p className="text-2xl font-mono font-bold tracking-[0.4em] text-primary">{revealedOtp}</p>
-                </div>
               )}
 
               <Button
@@ -507,7 +470,7 @@ export default function RequireTrustedDevice({ children }: { children: React.Rea
                   <MailX className="h-4 w-4 mt-0.5 text-destructive flex-shrink-0" />
                   <div className="flex-1">
                     <p className="font-medium text-destructive">Email delivery failed</p>
-                    <p className="text-xs text-muted-foreground">Use the backup code below to continue.</p>
+                    <p className="text-xs text-muted-foreground">Start over to send a fresh code to your email.</p>
                   </div>
                 </div>
               )}
@@ -520,24 +483,6 @@ export default function RequireTrustedDevice({ children }: { children: React.Rea
                 maxLength={6}
                 inputMode="numeric"
               />
-
-              {selfApproveStatus === "failed" && !revealedOtp && (
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={handleRevealFallback}
-                  disabled={revealing}
-                >
-                  {revealing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <KeyRound className="h-4 w-4 mr-2" />}
-                  Show backup verification code
-                </Button>
-              )}
-              {revealedOtp && (
-                <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-center">
-                  <p className="text-xs text-muted-foreground mb-1">Backup code (already filled in)</p>
-                  <p className="text-2xl font-mono font-bold tracking-[0.4em] text-primary">{revealedOtp}</p>
-                </div>
-              )}
 
               <Button
                 className="w-full"

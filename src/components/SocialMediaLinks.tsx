@@ -352,7 +352,7 @@ export default function SocialMediaLinks({ cardId, onLinksChange }: SocialMediaL
       linkSchema.parse({ label: platform.label, value: newLink.url });
     } catch (error) {
       if (error instanceof z.ZodError) {
-        toast.error(error.errors[0].message);
+        toast.error(error.issues[0].message);
         return;
       }
     }

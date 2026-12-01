@@ -52,14 +52,23 @@ serve(async (req) => {
       );
     }
 
+    const { data: ownerProfile } = await supabase
+      .from("profiles")
+      .select("status")
+      .eq("id", card.user_id)
+      .maybeSingle();
+    if (ownerProfile?.status !== "active") {
+      return new Response(JSON.stringify({ error: "Card not found" }), {
+        status: 404,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Fetch social links and additional contacts
     const { data: cardLinks } = await supabase
       .from("card_links")
       .select("kind, label, value")
       .eq("card_id", cardId);
-
-    console.log("Card data:", card);
-    console.log("Card links:", cardLinks);
 
     // Map social links to canonical format
     const socials: Profile['socials'] = {};

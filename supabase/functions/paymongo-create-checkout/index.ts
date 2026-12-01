@@ -56,9 +56,7 @@ Deno.serve(async (req) => {
       .eq("id", cardId)
       .maybeSingle();
 
-    console.log("checkout debug", { cardId, userId: user.id, card, cardErr });
-
-    if (!card) {
+    if (cardErr || !card) {
       return new Response(JSON.stringify({ error: "Card not found", cardId }), {
         status: 404,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -70,7 +68,7 @@ Deno.serve(async (req) => {
       const { data: adminCheck } = await supabase.rpc("is_super_admin", { _user_id: user.id });
       isSuperAdmin = !!adminCheck;
       if (!isSuperAdmin) {
-        return new Response(JSON.stringify({ error: "Card does not belong to user", cardOwner: card.user_id, userId: user.id }), {
+        return new Response(JSON.stringify({ error: "Card does not belong to user" }), {
           status: 403,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });

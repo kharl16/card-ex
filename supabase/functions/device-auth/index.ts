@@ -2,6 +2,7 @@
 // All sensitive writes happen here with the service role.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.74.0";
 import { sendLovableEmail } from "npm:@lovable.dev/email-js@0.0.4";
+import { generateOtp } from "../_shared/otp.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -129,7 +130,8 @@ async function getUser(req: Request) {
   try {
     const { data, error } = await sb.auth.getClaims(token);
     if (error || !data?.claims?.sub) return null;
-    const claims = data.claims as { sub: string; email?: string };
+    const claims = data.claims as { sub: string; email?: string; is_anonymous?: boolean };
+    if (claims.is_anonymous) return null;
     return { id: claims.sub, email: claims.email ?? null };
   } catch (e) {
     console.error("getClaims failed:", (e as Error).message);
@@ -247,7 +249,7 @@ Deno.serve(async (req) => {
 
       if (!requestId) {
         approvalToken = isFirstDevice
-          ? Math.floor(100000 + Math.random() * 900000).toString()
+          ? generateOtp()
           : undefined;
 
         const { data: newReq, error: insertErr } = await sb
@@ -336,9 +338,7 @@ Deno.serve(async (req) => {
           });
         }
 
-        // Stash plaintext OTP for fallback retrieval (10-min TTL via request expiry).
-        // Only retrievable by the same authenticated user via 'reveal_fallback_otp'
-        // and only if the email failed.
+        // Record delivery state only. Plaintext codes are never stored for retrieval.
         if (isFirstDevice && approvalToken) {
           await sb
             .from("device_approval_requests")
@@ -346,7 +346,7 @@ Deno.serve(async (req) => {
               metadata: {
                 email_status: emailStatus,
                 email_error: emailError ?? null,
-                fallback_otp: emailStatus === "failed" ? approvalToken : null,
+                fallback_otp: null,
               },
             })
             .eq("id", requestId);
@@ -423,7 +423,7 @@ Deno.serve(async (req) => {
 
 
       // Generate fresh OTP and store its hash on the request
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      const otp = generateOtp();
       const otpHash = await sha256(otp);
 
       let emailStatus: "sent" | "failed" = "sent";
@@ -463,8 +463,7 @@ Deno.serve(async (req) => {
         }
       }
 
-      // Persist hashed OTP + bookkeeping. Store fallback plaintext only on failure
-      // so the user can still proceed using the existing reveal_fallback_otp flow.
+      // Persist the hashed OTP and delivery bookkeeping; never store a retrievable plaintext code.
       await sb
         .from("device_approval_requests")
         .update({
@@ -477,7 +476,7 @@ Deno.serve(async (req) => {
             email_error: emailError ?? null,
             email_otp_send_count: sendCount + 1,
             self_approve_requested_at: new Date().toISOString(),
-            fallback_otp: emailStatus === "failed" ? otp : null,
+            fallback_otp: null,
           },
         })
         .eq("id", request_id);
@@ -523,35 +522,8 @@ Deno.serve(async (req) => {
 
 
 
-    // ─── REVEAL FALLBACK OTP (only when email delivery failed) ───────────
-    if (action === "reveal_fallback_otp") {
-      const { request_id } = body;
-      if (!request_id) return json({ error: "Missing request_id" }, 400);
-
-      const { data: reqRow } = await sb
-        .from("device_approval_requests")
-        .select("id, status, expires_at, metadata")
-        .eq("id", request_id)
-        .eq("user_id", user.id)
-        .eq("status", "pending")
-        .maybeSingle();
-
-      if (!reqRow) return json({ error: "Request not found" }, 404);
-      if (new Date(reqRow.expires_at) < new Date()) return json({ error: "Request expired" }, 410);
-
-      const meta = (reqRow.metadata as any) || {};
-      if (meta.email_status !== "failed" || !meta.fallback_otp) {
-        return json({ error: "Fallback not available" }, 403);
-      }
-
-      await sb.from("auth_audit_log").insert({
-        user_id: user.id,
-        event_type: "first_device_otp_fallback_revealed",
-        ip_hash: ipHash,
-      });
-
-      return json({ status: "revealed", otp: meta.fallback_otp });
-    }
+    // Plaintext fallback codes are never retrievable from the service.
+    if (action === "reveal_fallback_otp") return json({ error: "Fallback not available" }, 403);
 
     // ─── APPROVE A PENDING REQUEST (from a trusted device) ───────────────
     if (action === "approve") {
@@ -637,7 +609,7 @@ Deno.serve(async (req) => {
       }
 
       // Bind: OTP must be redeemed from the SAME device the request was issued for.
-      if (callerFp && callerFp !== reqRow.device_fingerprint_hash) {
+      if (!callerFp || callerFp !== reqRow.device_fingerprint_hash) {
         await sb.from("auth_audit_log").insert({
           user_id: user.id,
           event_type: "otp_fingerprint_mismatch",

@@ -4,6 +4,7 @@ import { uploadOptimizedFile } from "@/lib/images";
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import type { TablesUpdate } from "@/integrations/supabase/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { useActiveCompany } from "@/contexts/ActiveCompanyContext";
 import { CompanySwitcher } from "@/components/admin/CompanySwitcher";
@@ -324,9 +325,10 @@ export default function AdminGlobalBrochures() {
         const file = new File([blob], `brochure-${item.row.id}`, { type: blob.type || "image/jpeg" });
         const nextUrl = await uploadFile(file);
         if (!nextUrl) throw new Error("Processing failed");
+        const update: TablesUpdate<"global_brochure_images"> = item.field === "url" ? { url: nextUrl } : { url_2: nextUrl };
         const { error } = await supabase
           .from("global_brochure_images")
-          .update({ [item.field]: nextUrl })
+          .update(update)
           .eq("id", item.row.id);
         if (error) throw error;
         cleaned += 1;

@@ -1,4 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { requireSuperAdmin } from "../_shared/adminAuth.ts";
+import { assertPublicRemoteUrl } from "../_shared/urlSafety.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -8,6 +10,8 @@ const corsHeaders = {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const auth = await requireSuperAdmin(req);
+  if (auth instanceof Response) return auth;
 
   try {
     const { imageUrl } = await req.json();
@@ -18,6 +22,7 @@ serve(async (req) => {
       });
     }
 
+    const safeImageUrl = (await assertPublicRemoteUrl(imageUrl)).toString();
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
@@ -44,7 +49,7 @@ Return ONLY that text as plain text:
             role: "user",
             content: [
               { type: "text", text: prompt },
-              { type: "image_url", image_url: { url: imageUrl } },
+              { type: "image_url", image_url: { url: safeImageUrl } },
             ],
           },
         ],

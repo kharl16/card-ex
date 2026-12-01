@@ -3,6 +3,8 @@
 // server-side and base64-embedded so social crawlers can render it without
 // making a second request.
 
+import { fetchPublicRemoteUrl } from "../_shared/urlSafety.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -29,10 +31,8 @@ function escapeXml(s: string): string {
 
 async function fetchAvatarAsDataUri(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url, {
+    const res = await fetchPublicRemoteUrl(url, {
       headers: { "User-Agent": "Card-Ex OG Image Composer" },
-      // Avoid hanging the function on slow CDNs.
-      signal: AbortSignal.timeout(4000),
     });
     if (!res.ok) return null;
     const contentType = res.headers.get("content-type") || "image/jpeg";

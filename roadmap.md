@@ -58,3 +58,9 @@
 - [x] Add dedicated Global Layout Templates page with create, preview, linked updates and apply-to-all-owned-cards actions.
 - [x] Test branding ownership and shared-layout application: 38 focused tests pass; public cards verified on phone/laptop, editing hidden from visitors, layout page requires sign-in, preview builds cleanly.
 - [ ] Verify real signed-in branding save and shared-layout create/apply/update; blocked by unavailable session for user-managed Supabase.
+- [x] Wire checked database saves for linked layout application/updates and verify the persisted design fields.
+- [x] Add branding scopes for this card, all owned cards, and every member's card (super admin only), with public-view persistence.
+- [x] Review and fix the security findings without breaking intentional public-card access; 284 app tests and 7 edge-function tests pass, privileged unsigned calls return 401, and public cards remain available.
+- [ ] Deploy the corrected MCP card-discovery function; the deployment tool cannot deploy it to the user-managed Supabase instance.
+- [ ] Apply disabled guest sign-in and leaked-password protection in hosted Supabase Auth; project configuration is updated, but the hosted scan still reports both settings.
+- [x] Set email confirmation links to the user's chosen 1-hour expiry; hosted Auth still needs the configuration applied.

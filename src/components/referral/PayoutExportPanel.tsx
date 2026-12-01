@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Download, Wallet } from "lucide-react";
 import { toast } from "sonner";
+import { csvRow } from "@/lib/csv";
 
 interface PayoutRow {
   batch_id: string;
@@ -95,19 +96,15 @@ export function PayoutExportPanel() {
     ];
     const csv = [
       headers.join(","),
-      ...data.map((r) =>
-        [
-          r.referrer_name ?? "",
-          r.payout_method ?? "",
-          r.payout_account_name ?? "",
-          r.payout_account_number ?? "",
-          r.referral_count,
-          Number(r.total_amount).toFixed(2),
-          r.batch_id,
-        ]
-          .map((v) => `"${String(v).replace(/"/g, '""')}"`)
-          .join(",")
-      ),
+      ...data.map((r) => csvRow([
+        r.referrer_name ?? "",
+        r.payout_method ?? "",
+        r.payout_account_name ?? "",
+        r.payout_account_number ?? "",
+        r.referral_count,
+        Number(r.total_amount).toFixed(2),
+        r.batch_id,
+      ])),
     ].join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);

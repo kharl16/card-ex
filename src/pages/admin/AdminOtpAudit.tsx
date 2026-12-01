@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ArrowLeft, ShieldAlert, Loader2, Download, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { format, formatDistanceToNow } from "date-fns";
+import { csvRow } from "@/lib/csv";
 
 const FAILURE_EVENTS = [
   "otp_fingerprint_mismatch",
@@ -144,8 +145,8 @@ export default function AdminOtpAudit() {
         r.ip_hash ?? "",
         r.user_agent ?? "",
         JSON.stringify(r.metadata ?? {}),
-      ].map((v) => `"${String(v).replace(/"/g, '""')}"`);
-      lines.push(cells.join(","));
+      ];
+      lines.push(csvRow(cells));
     }
     const blob = new Blob([lines.join("\n")], { type: "text/csv" });
     const url = URL.createObjectURL(blob);

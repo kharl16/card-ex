@@ -14,13 +14,13 @@ export default defineTool({
   description:
     "Fetch a published Card-Ex card by its slug or custom_slug. Returns public profile, contact, and social details.",
   inputSchema: {
-    slug: z.string().trim().min(1).describe("The card's slug or custom_slug (e.g. 'iameboybautista')."),
+    slug: z.string().trim().min(1).max(100).regex(/^[a-zA-Z0-9-]+$/).describe("The card's slug or custom_slug (e.g. 'iameboybautista')."),
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ slug }) => {
     const supabase = client();
     const { data, error } = await supabase
-      .from("cards")
+      .from("cards_public")
       .select(
         "id, slug, custom_slug, full_name, title, company, bio, email, phone, location, avatar_url, cover_url, social_links, public_url, is_published",
       )

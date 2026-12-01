@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { requireSuperAdmin } from "../_shared/adminAuth.ts";
 
 const RESEND_API_KEY = (Deno.env.get("RESEND_API_KEY") ?? "").trim();
 
@@ -38,6 +39,10 @@ const normalizeResendFrom = (input: string) => {
 };
 
 const DEFAULT_FROM_EMAIL = "Card-Ex <noreply@tagex.app>";
+
+const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, character => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+}[character] ?? character));
 
 const isValidEmail = (email: string) => /^[^<>\s@]+@[^<>\s@]+\.[^<>\s@]+$/.test(email);
 
@@ -97,6 +102,8 @@ serve(async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+  const auth = await requireSuperAdmin(req);
+  if (auth instanceof Response) return auth;
 
   try {
     if (!RESEND_API_KEY) {
@@ -139,7 +146,8 @@ serve(async (req: Request): Promise<Response> => {
       .eq("id", referrer_user_id)
       .single();
 
-    const displayName = profileData?.full_name || referrerName;
+    const displayName = escapeHtml(profileData?.full_name || referrerName);
+    const referredName = escapeHtml(referred_user_name || "Your referral");
 
     // Determine email content based on status
     let subject: string;
@@ -153,7 +161,7 @@ serve(async (req: Request): Promise<Response> => {
       heading = "Congratulations! Your Referral Qualified!";
       message = `
         <p>Great news, ${displayName}!</p>
-        <p><strong>${referred_user_name || "Your referral"}</strong> has successfully qualified, and your commission is now being processed.</p>
+        <p><strong>${referredName}</strong> has successfully qualified, and your commission is now being processed.</p>
         <p>Keep up the great work! The more people you refer, the more you earn.</p>
       `;
     } else if (new_status === "paid_out") {
@@ -162,7 +170,7 @@ serve(async (req: Request): Promise<Response> => {
       heading = "Your Commission Has Been Paid!";
       message = `
         <p>Exciting news, ${displayName}!</p>
-        <p>Your commission for referring <strong>${referred_user_name || "a user"}</strong> has been paid out.</p>
+        <p>Your commission for referring <strong>${referredName}</strong> has been paid out.</p>
         <p>Thank you for being part of our referral program. Keep sharing and earning!</p>
       `;
     } else {

@@ -3,12 +3,12 @@
 // supabase function: mcp
 // Bundled from src/lib/mcp/index.ts by @lovable.dev/mcp-js.
 // src/lib/mcp/index.ts
-import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@3.6.1";
 
 // src/lib/mcp/tools/search-cards.ts
-import { defineTool } from "npm:@lovable.dev/mcp-js@0.20.0";
-import { createClient } from "npm:@supabase/supabase-js@^2.81.1";
-import { z } from "npm:zod@^3.23.8";
+import { defineTool } from "npm:@lovable.dev/mcp-js@3.6.1";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { z } from "npm:zod@4.6.6";
 function client() {
   return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false }
@@ -19,14 +19,16 @@ var search_cards_default = defineTool({
   title: "Search published cards",
   description: "Search Card-Ex published business cards by name, company, title, or bio. Returns basic public info.",
   inputSchema: {
-    query: z.string().trim().min(1).describe("Text to match against name, company, title, or bio."),
+    query: z.string().trim().min(1).max(100).describe("Text to match against name, company, title, or bio."),
     limit: z.number().int().min(1).max(50).optional().describe("Max results (default 10).")
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ query, limit }) => {
     const supabase = client();
-    const pattern = `%${query}%`;
-    const { data, error } = await supabase.from("cards").select("id, slug, custom_slug, full_name, title, company, bio, avatar_url").eq("is_published", true).or(
+    const safeQuery = query.replace(/[^a-zA-Z0-9\s@-]/g, "").slice(0, 100);
+    if (!safeQuery.trim()) return { content: [{ type: "text", text: "No published cards found." }], structuredContent: { results: [] } };
+    const pattern = `%${safeQuery}%`;
+    const { data, error } = await supabase.from("cards_public").select("id, slug, custom_slug, full_name, title, company, bio, avatar_url").eq("is_published", true).or(
       `full_name.ilike.${pattern},company.ilike.${pattern},title.ilike.${pattern},bio.ilike.${pattern}`
     ).limit(limit ?? 10);
     if (error) {
@@ -40,9 +42,9 @@ var search_cards_default = defineTool({
 });
 
 // src/lib/mcp/tools/get-card.ts
-import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@0.20.0";
-import { createClient as createClient2 } from "npm:@supabase/supabase-js@^2.81.1";
-import { z as z2 } from "npm:zod@^3.23.8";
+import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@3.6.1";
+import { createClient as createClient2 } from "npm:@supabase/supabase-js@2.120.0";
+import { z as z2 } from "npm:zod@4.6.6";
 function client2() {
   return createClient2(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false }
@@ -53,12 +55,12 @@ var get_card_default = defineTool2({
   title: "Get a card by slug",
   description: "Fetch a published Card-Ex card by its slug or custom_slug. Returns public profile, contact, and social details.",
   inputSchema: {
-    slug: z2.string().trim().min(1).describe("The card's slug or custom_slug (e.g. 'iameboybautista').")
+    slug: z2.string().trim().min(1).max(100).regex(/^[a-zA-Z0-9-]+$/).describe("The card's slug or custom_slug (e.g. 'iameboybautista').")
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ slug }) => {
     const supabase = client2();
-    const { data, error } = await supabase.from("cards").select(
+    const { data, error } = await supabase.from("cards_public").select(
       "id, slug, custom_slug, full_name, title, company, bio, email, phone, location, avatar_url, cover_url, social_links, public_url, is_published"
     ).or(`slug.eq.${slug},custom_slug.eq.${slug}`).eq("is_published", true).maybeSingle();
     if (error) {
@@ -75,9 +77,9 @@ var get_card_default = defineTool2({
 });
 
 // src/lib/mcp/tools/list-recent-cards.ts
-import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.20.0";
-import { createClient as createClient3 } from "npm:@supabase/supabase-js@^2.81.1";
-import { z as z3 } from "npm:zod@^3.23.8";
+import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@3.6.1";
+import { createClient as createClient3 } from "npm:@supabase/supabase-js@2.120.0";
+import { z as z3 } from "npm:zod@4.6.6";
 function client3() {
   return createClient3(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false }
@@ -93,7 +95,7 @@ var list_recent_cards_default = defineTool3({
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ limit }) => {
     const supabase = client3();
-    const { data, error } = await supabase.from("cards").select("id, slug, custom_slug, full_name, title, company, published_at").eq("is_published", true).order("published_at", { ascending: false, nullsFirst: false }).limit(limit ?? 10);
+    const { data, error } = await supabase.from("cards_public").select("id, slug, custom_slug, full_name, title, company, published_at").eq("is_published", true).order("published_at", { ascending: false, nullsFirst: false }).limit(limit ?? 10);
     if (error) {
       return { content: [{ type: "text", text: `Error: ${error.message}` }], isError: true };
     }
@@ -122,5 +124,5 @@ var mcp_default = defineMcp({
 });
 
 // lovable-mcp-supabase-entry.ts
-import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@0.20.0/stacks/supabase";
+import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@3.6.1/stacks/supabase";
 Deno.serve(createSupabaseHandler(mcp_default, { functionName: "mcp" }));

@@ -3,11 +3,15 @@
  */
 
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables, Json } from "@/integrations/supabase/types";
+import type { Tables, TablesUpdate, Json } from "@/integrations/supabase/types";
 import type { PatchOptionsState } from "@/components/patcher/PatchOptions";
 
 type CardTemplate = Tables<"card_templates">;
 type CardData = Tables<"cards">;
+type CardDesignUpdate = TablesUpdate<"cards"> & {
+  theme?: Record<string, any>;
+  carousel_settings?: Record<string, any>;
+};
 
 interface LayoutData {
   theme?: Record<string, any>;
@@ -44,14 +48,14 @@ function buildPatchPayload(
   template: CardTemplate,
   card: CardData,
   options: PatchOptionsState
-): Record<string, any> {
+): CardDesignUpdate {
   const layout = template.layout_data as unknown as LayoutData;
   const templateTheme = layout?.theme || {};
   const templateCarouselSettings = layout?.carousel_settings || {};
   const cardTheme = (card.theme as Record<string, any>) || {};
   const cardCarouselSettings = (card.carousel_settings as Record<string, any>) || {};
   
-  const payload: Record<string, any> = {};
+  const payload: CardDesignUpdate = {};
   
   // Theme & Background
   if (options.theme) {

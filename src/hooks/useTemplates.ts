@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import type { TablesUpdate } from "@/integrations/supabase/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { buildCardSnapshot, type CardSnapshot, type CardLink } from "@/lib/cardSnapshot";
@@ -216,7 +217,7 @@ export function useTemplates() {
     updates: { name?: string; description?: string; thumbnail_url?: string; visibility?: TemplateVisibility }
   ): Promise<boolean> => {
     try {
-      const updateData: Record<string, any> = { ...updates };
+      const updateData: TablesUpdate<"card_templates"> = { ...updates };
       
       // If visibility is being changed to global, also update is_global flag
       if (updates.visibility) {

@@ -69,7 +69,7 @@ export default function GalleryManager({ cardId }: { cardId: string }) {
         validatedUrls.push(validated);
       } catch (error) {
         if (error instanceof z.ZodError) {
-          const errorMsg = error.errors[0]?.message || 'Invalid URL';
+          const errorMsg = error.issues[0]?.message || 'Invalid URL';
           toast.error(`URL validation failed: ${errorMsg}`);
           return;
         }

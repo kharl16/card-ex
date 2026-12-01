@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { csvRow } from "@/lib/csv";
 
 interface Lead {
   id: string;
@@ -181,7 +182,7 @@ export default function LeadManager() {
       (l.notes || "").replace(/"/g, '""'),
       format(new Date(l.created_at), "yyyy-MM-dd HH:mm"),
     ]);
-    const csv = [headers.join(","), ...rows.map((r) => r.map((v) => `"${v}"`).join(","))].join("\n");
+    const csv = [headers.join(","), ...rows.map(csvRow)].join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

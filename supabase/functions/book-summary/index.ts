@@ -1,3 +1,5 @@
+import { consumeMemberRateLimit, requireMember } from "../_shared/requestAuth.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -6,8 +8,23 @@ const corsHeaders = {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
+  const auth = await requireMember(req);
+  if (auth instanceof Response) return auth;
+  if (!await consumeMemberRateLimit(auth.service, auth.userId, "book-summary", 10)) {
+    return new Response(JSON.stringify({ error: "Hourly summary limit reached. Please try again later." }), {
+      status: 429,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
   try {
     const { title, author, mode } = await req.json();
+    if (typeof title !== "string" || typeof author !== "string" || title.length > 200 || author.length > 120) {
+      return new Response(JSON.stringify({ error: "Valid title and author are required" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     if (!title || !author) {
       return new Response(JSON.stringify({ error: "title and author required" }), {
         status: 400,

@@ -1,6 +1,8 @@
 // Canonical vCard 3.0 Generator (Deno version)
 // Ensures uniform formatting across all users
 
+import { fetchPublicRemoteUrl } from "./urlSafety.ts";
+
 export type Profile = {
   prefix?: string;
   first_name: string;
@@ -89,9 +91,10 @@ function fold(vcard: string) {
 async function toBase64FromUrl(url: string): Promise<string | null> {
   if (!url) return null;
   try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
+    const res = await fetchPublicRemoteUrl(url);
+    if (!res.ok || !(res.headers.get('content-type') || '').startsWith('image/')) return null;
     const buf = await res.arrayBuffer();
+    if (buf.byteLength > 2_000_000) return null;
     let bin = '';
     const bytes = new Uint8Array(buf);
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);

@@ -19,7 +19,7 @@ export default defineTool({
   handler: async ({ limit }) => {
     const supabase = client();
     const { data, error } = await supabase
-      .from("cards")
+      .from("cards_public")
       .select("id, slug, custom_slug, full_name, title, company, published_at")
       .eq("is_published", true)
       .order("published_at", { ascending: false, nullsFirst: false })

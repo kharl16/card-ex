@@ -14,15 +14,17 @@ export default defineTool({
   description:
     "Search Card-Ex published business cards by name, company, title, or bio. Returns basic public info.",
   inputSchema: {
-    query: z.string().trim().min(1).describe("Text to match against name, company, title, or bio."),
+    query: z.string().trim().min(1).max(100).describe("Text to match against name, company, title, or bio."),
     limit: z.number().int().min(1).max(50).optional().describe("Max results (default 10)."),
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ query, limit }) => {
     const supabase = client();
-    const pattern = `%${query}%`;
+    const safeQuery = query.replace(/[^a-zA-Z0-9\s@-]/g, "").slice(0, 100);
+    if (!safeQuery.trim()) return { content: [{ type: "text", text: "No published cards found." }], structuredContent: { results: [] } };
+    const pattern = `%${safeQuery}%`;
     const { data, error } = await supabase
-      .from("cards")
+      .from("cards_public")
       .select("id, slug, custom_slug, full_name, title, company, bio, avatar_url")
       .eq("is_published", true)
       .or(

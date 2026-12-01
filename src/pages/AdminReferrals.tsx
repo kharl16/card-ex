@@ -46,6 +46,7 @@ import { toast } from "sonner";
 import CardExLogo from "@/assets/Card-Ex-Logo-sparkle.webp";
 import LoadingAnimation from "@/components/LoadingAnimation";
 import { format } from "date-fns";
+import { csvRow } from "@/lib/csv";
 import { PayoutExportPanel } from "@/components/referral/PayoutExportPanel";
 import { PayoutBatchHistory } from "@/components/referral/PayoutBatchHistory";
 
@@ -485,7 +486,7 @@ export default function AdminReferrals() {
       r.status
     ]);
     
-    const csvContent = [headers.join(","), ...rows.map(row => row.map(cell => `"${cell}"`).join(","))].join("\n");
+    const csvContent = [headers.join(","), ...rows.map(csvRow)].join("\n");
     downloadCSV(csvContent, `referrals-${format(new Date(), "yyyy-MM-dd")}.csv`);
     toast.success("Referrals exported successfully");
   };
@@ -509,7 +510,7 @@ export default function AdminReferrals() {
       stat.paid_commission.toString()
     ]);
     
-    const csvContent = [headers.join(","), ...rows.map(row => row.map(cell => `"${cell}"`).join(","))].join("\n");
+    const csvContent = [headers.join(","), ...rows.map(csvRow)].join("\n");
     downloadCSV(csvContent, `leaderboard-${format(new Date(), "yyyy-MM-dd")}.csv`);
     toast.success("Leaderboard exported successfully");
   };

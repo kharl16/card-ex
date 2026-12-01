@@ -66,6 +66,10 @@ verify_jwt = true
 
 [auth]
 enabled = true
+enable_anonymous_sign_ins = false
+
+[auth.password]
+enable_leaked_password_protection = true
 
 [auth.email]
 enable_signup = true
@@ -74,9 +78,9 @@ enable_confirmations = true
 secure_password_change = false
 max_frequency = "1m0s"
 otp_length = 6
-# Maximum allowed by Supabase: 86400 seconds (24 hours).
-# Anything above 86400 is capped at 24 hours for security.
-otp_expiry = 86400
+# Security review choice: confirmation links expire after 1 hour.
+# Members can request a fresh link if their previous one expires.
+otp_expiry = 3600
 
 [functions.send-free-access-emails]
 verify_jwt = false

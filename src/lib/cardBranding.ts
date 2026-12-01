@@ -7,17 +7,36 @@ export interface CardBranding {
   description: string;
 }
 
-export function canEditCardBranding(ownerId: string, userId?: string): boolean {
-  return Boolean(userId && ownerId === userId);
+export type CardBrandingScope = "card" | "owned" | "all";
+
+export function canEditCardBranding(ownerId: string, userId?: string, isSuperAdmin = false): boolean {
+  return Boolean(userId && (ownerId === userId || isSuperAdmin));
 }
 
-export async function saveCardBranding(cardId: string, ownerId: string, userId: string, branding: CardBranding) {
-  if (!canEditCardBranding(ownerId, userId)) throw new Error("Only the card owner can edit this branding.");
-  const { data, error } = await supabase.from("cards").update({
-    title: branding.title.trim() || null,
-    company: branding.subtitle.trim() || null,
-    bio: branding.description.trim() || null,
-  }).eq("id", cardId).eq("user_id", userId).select("*").single();
+export async function saveCardBranding(
+  cardId: string,
+  ownerId: string,
+  userId: string,
+  branding: CardBranding,
+  scope: CardBrandingScope = "card",
+  isSuperAdmin = false,
+) {
+  if (!canEditCardBranding(ownerId, userId, isSuperAdmin)) {
+    throw new Error("Only the card owner or a super admin can edit this branding.");
+  }
+  if (scope === "all" && !isSuperAdmin) {
+    throw new Error("Only super admins can update every member's card.");
+  }
+
+  const { data, error } = await supabase.rpc("save_owned_card_branding", {
+    p_card_id: cardId,
+    p_title: branding.title,
+    p_subtitle: branding.subtitle,
+    p_description: branding.description,
+    p_scope: scope,
+  });
   if (error) throw error;
-  return data as Tables<"cards">;
+  const saved = (data as Tables<"cards">[] | null)?.find(card => card.id === cardId);
+  if (!saved) throw new Error("The saved card could not be read back. Please refresh before trying again.");
+  return saved;
 }
