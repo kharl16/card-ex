@@ -4,6 +4,7 @@
 // custom_slug and renders OG tags pointing at the card owner's avatar.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { composedOgImage, getSocialPreview } from "../_shared/socialPreview.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,13 +13,6 @@ const corsHeaders = {
 
 const PUBLIC_SITE = "https://tagex.app";
 const SUPABASE_FUNCTIONS_URL = `${Deno.env.get("SUPABASE_URL")}/functions/v1`;
-
-function composedOgImage(opts: { name: string; subtitle: string; avatar?: string | null }): string {
-  const params = new URLSearchParams({ name: opts.name });
-  if (opts.subtitle) params.set("subtitle", opts.subtitle);
-  if (opts.avatar) params.set("avatar", opts.avatar);
-  return `${SUPABASE_FUNCTIONS_URL}/og-image?${params.toString()}`;
-}
 
 function escapeHtml(s: string): string {
   return s
@@ -93,8 +87,9 @@ Deno.serve(async (req) => {
       });
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !supabaseServiceKey) throw new Error("Missing Supabase configuration");
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     let query = supabase
@@ -105,8 +100,8 @@ Deno.serve(async (req) => {
 
     if (customSlug) {
       query = query.eq("custom_slug", customSlug);
-    } else {
-      query = query.eq("slug", code!);
+    } else if (code) {
+      query = query.eq("slug", code);
     }
 
     const { data: card, error } = await query.maybeSingle();
@@ -116,7 +111,7 @@ Deno.serve(async (req) => {
       const html = buildHtml({
         title: "Card-Ex — Digital Business Portfolio",
         description: "Your premium digital business card.",
-        image: composedOgImage({ name: "Card-Ex", subtitle: "Digital Business Portfolio" }),
+        image: composedOgImage(SUPABASE_FUNCTIONS_URL, { name: "Card-Ex", subtitle: "Digital Business Portfolio" }),
         url: PUBLIC_SITE,
       });
       return new Response(html, {
@@ -124,34 +119,21 @@ Deno.serve(async (req) => {
         headers: {
           ...corsHeaders,
           "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+          "Cache-Control": "public, max-age=60, s-maxage=300",
         },
       });
     }
 
-    const titleParts = [card.full_name];
-    if (card.title) titleParts.push(card.title);
-    if (card.company) titleParts.push(card.company);
-    const ogTitle = titleParts.filter(Boolean).join(" — ");
-
-    const ogDescription =
-      card.bio?.trim() ||
-      [card.title, card.company].filter(Boolean).join(" • ") ||
-      "View my digital business card.";
+    const preview = getSocialPreview(card);
 
     const cardUrl = card.custom_slug
       ? `${PUBLIC_SITE}/${card.custom_slug}`
       : `${PUBLIC_SITE}/c/${card.slug}`;
 
-    const subtitleForImage = [card.title, card.company].filter(Boolean).join(" • ");
     const html = buildHtml({
-      title: ogTitle,
-      description: ogDescription,
-      image: composedOgImage({
-        name: card.full_name,
-        subtitle: subtitleForImage,
-        avatar: card.avatar_url,
-      }),
+      title: preview.title,
+      description: preview.description || preview.subtitle,
+      image: composedOgImage(SUPABASE_FUNCTIONS_URL, preview),
       url: cardUrl,
     });
 
@@ -160,7 +142,7 @@ Deno.serve(async (req) => {
       headers: {
         ...corsHeaders,
         "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+        "Cache-Control": "public, max-age=60, s-maxage=300",
       },
     });
   } catch (err) {

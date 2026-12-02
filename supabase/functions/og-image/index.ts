@@ -4,6 +4,7 @@
 // making a second request.
 
 import { fetchPublicRemoteUrl } from "../_shared/urlSafety.ts";
+import { wrapPreviewDescription } from "../_shared/socialPreview.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -54,12 +55,16 @@ function buildSvg(opts: {
   initials: string;
   name: string;
   subtitle: string;
+  title: string;
+  description: string;
   avatarDataUri: string | null;
 }): string {
-  const { initials, name, subtitle, avatarDataUri } = opts;
+  const { initials, name, title, subtitle, description, avatarDataUri } = opts;
   const safeName = escapeXml(name);
   const safeSub = escapeXml(subtitle);
+  const safeTitle = escapeXml(title);
   const safeInit = escapeXml(initials);
+  const descriptionLines = wrapPreviewDescription(description);
 
   const avatarBlock = avatarDataUri
     ? `
@@ -131,17 +136,25 @@ function buildSvg(opts: {
         font-family="Georgia, 'Times New Roman', serif" font-size="56" font-weight="600"
         fill="#f5f5f5">${safeName}</text>
 
-  <!-- Subtitle (title • company) -->
+  ${safeTitle ? `<text x="600" y="468" text-anchor="middle"
+        font-family="Helvetica, Arial, sans-serif" font-size="24"
+        fill="#d4af37" opacity="0.9">${safeTitle}</text>` : ""}
+
+  <!-- Subtitle (company, or legacy combined title) -->
   ${
     safeSub
-      ? `<text x="600" y="480" text-anchor="middle"
-        font-family="Helvetica, Arial, sans-serif" font-size="26" font-weight="400"
+      ? `<text x="600" y="${safeTitle ? 497 : 480}" text-anchor="middle"
+        font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="400"
         fill="#d4af37" opacity="0.9">${safeSub}</text>`
       : ""
   }
 
+  ${descriptionLines.map((line, index) => `<text x="600" y="${526 + index * 25}" text-anchor="middle"
+        font-family="Helvetica, Arial, sans-serif" font-size="20"
+        fill="#f5f5f5" opacity="0.85">${escapeXml(line)}</text>`).join("\n")}
+
   <!-- Brand mark -->
-  <text x="600" y="560" text-anchor="middle"
+  <text x="600" y="580" text-anchor="middle"
         font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="600"
         letter-spacing="6" fill="#d4af37" opacity="0.7">CARD-EX • TAGEX.APP</text>
 </svg>`;
@@ -155,14 +168,18 @@ Deno.serve(async (req) => {
   try {
     const url = new URL(req.url);
     const name = url.searchParams.get("name")?.trim() || "Card-Ex";
-    const subtitle = url.searchParams.get("subtitle")?.trim() || "";
+    const title = url.searchParams.get("title")?.trim() || "";
+    const company = url.searchParams.get("company")?.trim() || "";
+    const subtitle = title || company ? company : url.searchParams.get("subtitle")?.trim() || "";
+    const description = (url.searchParams.get("description")?.trim() || "").slice(0, 2000);
     const initialsParam = url.searchParams.get("initials")?.trim();
     const avatarParam = url.searchParams.get("avatar")?.trim();
     const initials = initialsParam || getInitials(name);
 
     // Truncate to keep layout tidy.
     const safeName = name.length > 36 ? name.slice(0, 35) + "…" : name;
-    const safeSub = subtitle.length > 60 ? subtitle.slice(0, 59) + "…" : subtitle;
+    const safeSub = subtitle.length > 80 ? subtitle.slice(0, 79) + "…" : subtitle;
+    const safeTitle = title.length > 72 ? title.slice(0, 71) + "…" : title;
     const safeInit = initials.slice(0, 3);
 
     let avatarDataUri: string | null = null;
@@ -174,6 +191,8 @@ Deno.serve(async (req) => {
       initials: safeInit,
       name: safeName,
       subtitle: safeSub,
+      title: safeTitle,
+      description,
       avatarDataUri,
     });
 
