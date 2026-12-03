@@ -39,3 +39,4 @@
 - Store ambience in cards.theme.ambientTheme; dashboardThemeSync is owner-only, follows the latest edited synced card, and shared CSS layers honor reduced motion.
 - Linked cards sync via a card_templates trigger mirroring templateApplication.ts.
 - Resolve crawler metadata and image branding through the shared socialPreview mapper using saved title, company and bio; include bio in the versioned image URL so branding updates invalidate image caches.
+- Assemble shared video content through useGlobalVideos and filter legacy global image slides in buildShowcaseCategories, so both showcase renderers consume the same validated sequence without changing member media.

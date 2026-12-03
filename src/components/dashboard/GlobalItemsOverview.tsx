@@ -45,7 +45,7 @@ export function GlobalItemsOverview() {
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-semibold text-foreground">Global items</h2>
           <p className="text-sm text-muted-foreground">
-            Live on every card{dataUpdatedAt ? ` · updated ${new Date(dataUpdatedAt).toLocaleTimeString()}` : ""}
+            Library totals{dataUpdatedAt ? ` · updated ${new Date(dataUpdatedAt).toLocaleTimeString()}` : ""}
           </p>
         </div>
         <Button variant="outline" className="min-h-[44px] gap-2" onClick={() => refetch()} disabled={isFetching}>
@@ -71,7 +71,7 @@ export function GlobalItemsOverview() {
                   {isLoading ? "…" : c?.live ?? 0}
                 </span>
                 <span className="block text-xs text-muted-foreground">
-                  {isLoading ? "\u00a0" : `live · ${c?.total ?? 0} total`}
+                  {isLoading ? "\u00a0" : `${table === "global_cover_photos" ? "active" : "live"} · ${c?.total ?? 0} total`}
                 </span>
               </button>
             );

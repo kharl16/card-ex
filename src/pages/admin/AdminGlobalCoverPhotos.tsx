@@ -90,7 +90,7 @@ export default function AdminGlobalCoverPhotos() {
     setBusy(false);
     if (added > 0) {
       setUploadTitle("");
-      toast.success(`${added} cover photo${added === 1 ? "" : "s"} added to every card's Videos carousel`);
+      toast.success(`${added} cover photo${added === 1 ? "" : "s"} added to the library`);
       await load();
     }
   };
@@ -121,7 +121,7 @@ export default function AdminGlobalCoverPhotos() {
   };
 
   const remove = async (id: string) => {
-    if (!confirm("Remove this cover photo from every card's Videos carousel?")) return;
+    if (!confirm("Remove this cover photo from the library?")) return;
     const { error } = await supabase.from("global_cover_photos").delete().eq("id", id);
     if (error) toast.error(error.message);
     else {
@@ -139,10 +139,6 @@ export default function AdminGlobalCoverPhotos() {
           <PageBackButton to="/admin/cards" />
           <div>
             <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Global Cover Photos</h1>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-              Uploaded photos appear as photo slides in the Videos carousel on every member's Actual Card.
-              They do not replace each card's main cover photo.
-            </p>
           </div>
         </div>
 
@@ -166,7 +162,7 @@ export default function AdminGlobalCoverPhotos() {
           <p className="py-8 text-center text-muted-foreground">Loading cover photos…</p>
         ) : rows.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-border py-12 text-center text-muted-foreground">
-            No global cover photos yet. Upload one above to show it on every card.
+            No global cover photos yet.
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -200,7 +196,7 @@ export default function AdminGlobalCoverPhotos() {
                     onClick={() => void update(row.id, { is_active: !row.is_active })}
                   >
                     {row.is_active ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-                    {row.is_active ? "Showing" : "Hidden"}
+                    {row.is_active ? "Active" : "Inactive"}
                   </Button>
                   <Button
                     size="sm"

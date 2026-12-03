@@ -18,7 +18,7 @@ describe("global videos", () => {
     expect(v).toEqual(["https://youtu.be/aaaaaaaaaaa", "https://youtu.be/bbbbbbbbbbb", "https://youtu.be/aaaaaaaaaaa"]);
   });
 
-  it("shows global cover photos on every card between its own videos and global videos", () => {
+  it("never includes global cover photos in a card's Videos category", () => {
     const own = { url: "https://youtu.be/aaaaaaaaaaa", source: "youtube" as const };
     const cover = {
       url: "https://example.com/cover.jpg",
@@ -31,18 +31,19 @@ describe("global videos", () => {
       videos: [cover, globalVideo],
     });
     const category = cats.find((c) => c.key === "videos");
-    expect(category?.videos.map((v) => v.url)).toEqual([own.url, cover.url, globalVideo.url]);
-    expect(category?.count).toBe(3);
+    expect(category?.videos.map((v) => v.url)).toEqual([own.url, globalVideo.url]);
+    expect(category?.count).toBe(2);
   });
 
-  it("makes the Videos carousel visible when a card only has a global cover photo", () => {
+  it("does not show the Videos carousel when only global cover photos exist", () => {
     const cover = {
       url: "https://example.com/cover.jpg",
       source: "unknown" as const,
       mediaType: "image" as const,
     };
     const cats = buildShowcaseCategories({}, mergeCarouselSettings(null), { videos: [cover] });
-    expect(cats.find((c) => c.key === "videos")?.isVisible).toBe(true);
+    expect(cats.find((c) => c.key === "videos")?.isVisible).toBe(false);
+    expect(cats.find((c) => c.key === "videos")?.count).toBe(0);
   });
 
   it("preserves member order and rebases independent Global indices for both renderers", () => {
@@ -58,7 +59,7 @@ describe("global videos", () => {
     ];
     const cats = buildShowcaseCategories({ video_items: own }, mergeCarouselSettings(null), { videos: globals });
     const videos = cats.find((c) => c.key === "videos")?.videos ?? [];
-    const expected = [...own, ...globals].map((v) => v.url);
+    const expected = [...own, ...globals.slice(2)].map((v) => v.url);
     expect(videos.map((v) => v.url)).toEqual(expected);
     expect([...videos].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((v) => v.url)).toEqual(expected);
     expect(own.map((v) => v.order)).toEqual([8, 2]);

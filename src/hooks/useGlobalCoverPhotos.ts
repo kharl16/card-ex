@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getRenderUrl } from "@/lib/images";
 import type { VideoItem } from "@/lib/videoUtils";
 
-/** Active super-admin cover photos, shown as photo slides on every card's Videos carousel. */
+/** Active super-admin cover-photo library; not consumed by card Videos carousels. */
 export function useGlobalCoverPhotos(): VideoItem[] {
   const [photos, setPhotos] = useState<VideoItem[]>([]);
 

@@ -89,7 +89,7 @@ export interface ShowcaseGlobals {
   products?: GlobalImageLike[];
   packages?: GlobalImageLike[];
   testimonies?: GlobalImageLike[];
-  /** Super-admin Global Cover Photos and Global Videos appended to every card's Videos carousel */
+  /** Super-admin Global Videos appended to every card's Videos carousel */
   videos?: VideoItem[];
 }
 
@@ -226,10 +226,11 @@ export function buildShowcaseCategories(
 
   const ownVideos = normalizeVideos(card?.video_items);
   // Keep member media untouched in its existing sequence, then append the
-  // complete Global groups. A member copy must not remove a library entry.
-  // Rebase order across groups: cover photos and videos have independent
-  // library indices, while the classic renderer sorts this combined list.
-  const videos = [...ownVideos, ...normalizeVideos(globals.videos)]
+  // complete Global Videos group. A member copy must not remove a library entry.
+  // Exclude legacy global photo slides as well, so either mode stays video-only
+  // for Global content. Rebase indices for the classic renderer's sorting.
+  const globalVideos = normalizeVideos(globals.videos).filter((video) => video.mediaType !== "image");
+  const videos = [...ownVideos, ...globalVideos]
     .map((video, order) => ({ ...video, order }));
 
   const byKey: Record<CarouselKey, { images: CarouselImage[]; videos: VideoItem[] }> = {
