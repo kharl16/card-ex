@@ -1,3 +1,4 @@
+import atelierBg from "@/assets/layout-templates/atelier-bg.webp";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Eye, LayoutTemplate, Link2, Loader2, Pencil, Plus, RefreshCw, UploadCloud } from "lucide-react";
@@ -70,7 +71,7 @@ export default function GlobalLayoutTemplates() {
       const linked = cards.filter(card => card.linked_template_id === template.id).length;
       const photo = template.thumbnail_url || template.layout_data.cover_url;
       return <article key={template.id} className="overflow-hidden rounded-lg border border-primary/35 bg-card glass-shimmer">
-        {photo ? <img src={photo} alt="" className="aspect-[3/1] w-full object-cover" loading="lazy" /> : <div className="flex aspect-[3/1] items-center justify-center bg-muted"><LayoutTemplate className="h-10 w-10 text-primary" /></div>}
+        {photo ? <img src={photo} alt="" className="aspect-[3/1] w-full object-cover" loading="lazy" /> : <div className="relative flex aspect-[3/1] items-center justify-center overflow-hidden"><img src={atelierBg} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" loading="lazy" /><div className="absolute inset-0 bg-black/40" /><LayoutTemplate className="relative h-10 w-10 text-primary drop-shadow" /></div>}
         <div className="space-y-4 p-4 sm:p-5">
           <div><h3 className="break-words text-lg font-semibold text-foreground">{template.name}</h3>{template.description && <p className="mt-1 break-words text-sm text-muted-foreground">{template.description}</p>}</div>
           <div className="flex flex-wrap items-center gap-3 text-sm"><span className="capitalize text-muted-foreground">{template.visibility}</span><span className="flex items-center gap-1.5 text-primary"><Link2 className="h-4 w-4" />{linked} of your cards linked</span></div>
@@ -84,10 +85,14 @@ export default function GlobalLayoutTemplates() {
     })}
   </div>;
 
-  return <main className="min-h-screen overflow-x-hidden bg-background px-4 py-6 pb-24 text-foreground sm:px-8">
+  return <main className="relative isolate min-h-screen overflow-x-hidden bg-background px-4 py-6 pb-24 text-foreground sm:px-8">
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10">
+      <img src={atelierBg} alt="" className="h-full w-full object-cover" />
+      <div className="absolute inset-0 bg-gradient-to-b from-background/55 via-background/75 to-background/95" />
+    </div>
     <div className="mx-auto max-w-5xl space-y-8">
       <header className="flex flex-wrap items-center gap-3"><PageBackButton /><div className="min-w-0 flex-1"><h1 className="text-2xl font-bold sm:text-3xl">Global Layout Templates</h1><p className="mt-1 text-sm text-muted-foreground">{own.length} saved layouts · {cards.length} cards</p></div><Button variant="outline" className="min-h-11 gap-2" disabled={loading || cardsLoading} onClick={() => { void loadCards(); void loadTemplates(); }}><RefreshCw className={`h-4 w-4 ${loading || cardsLoading ? "animate-spin" : ""}`} />Refresh</Button></header>
-      <section className="space-y-4 border-y border-primary/25 py-5" aria-label="Layout source">
+      <section className="space-y-4 rounded-lg border border-primary/25 bg-background/60 p-5 backdrop-blur-md" aria-label="Layout source">
         <Label htmlFor="layout-source">Source card</Label>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <Select value={sourceId} onValueChange={setSourceId} disabled={cardsLoading || !cards.length}><SelectTrigger id="layout-source" className="min-h-12 sm:max-w-sm"><SelectValue placeholder={cardsLoading ? "Loading cards…" : "Choose your card"} /></SelectTrigger><SelectContent>{cards.map(card => <SelectItem key={card.id} value={card.id}>{card.full_name} · {card.custom_slug || card.slug}</SelectItem>)}</SelectContent></Select>
