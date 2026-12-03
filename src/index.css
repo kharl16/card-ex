@@ -4,6 +4,29 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Photographic template scenery repeats at a natural portrait scale, never stretched over a long card. */
+.card-photographic-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.card-photographic-scene {
+  position: absolute;
+  inset: 0;
+  background-size: auto 880px;
+  background-position: center top;
+  background-repeat: repeat-y;
+}
+.card-photographic-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--card-photo-shading);
+}
+
 /* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
 All colors MUST be HSL.
 */
@@ -45,6 +68,7 @@ All colors MUST be HSL.
 
     /* Card-Ex specific tokens */
     --surface: 220 7% 9%;
+    --card-photo-shading: linear-gradient(180deg, hsl(var(--background) / 0.28), hsl(var(--background) / 0.68) 650px, hsl(var(--background) / 0.58));
     --surface-elevated: 220 7% 10%;
     --gold: 45 72% 53%;
     --gold-hover: 45 67% 48%;

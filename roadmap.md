@@ -64,3 +64,4 @@
 - [ ] Deploy the corrected MCP card-discovery function; the deployment tool cannot deploy it to the user-managed Supabase instance.
 - [ ] Apply disabled guest sign-in and leaked-password protection in hosted Supabase Auth; project configuration is updated, but the hosted scan still reports both settings.
 - [x] Set email confirmation links to the user's chosen 1-hour expiry; hosted Auth still needs the configuration applied.
+- [x] Replace all 11 industry-template card backgrounds with matching photographic cover scenery; 38 tests pass and phone/laptop actual-card rendering verified with template design substituted. Signed-in template selection remains unavailable for user-managed Supabase.

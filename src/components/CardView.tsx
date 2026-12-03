@@ -52,6 +52,7 @@ import { getGradientCSS, getPatternCSS, getPatternSize } from "@/components/Them
 import AdBanner from "@/components/AdBanner";
 import { ReferralEarningsBadge } from "@/components/referral/ReferralEarningsBadge";
 import { getActiveTheme, CardTheme } from "@/lib/theme";
+import { getCardBackgroundPhoto } from "@/lib/cardBackgroundPhoto";
 import { getCardAmbientTheme } from "@/lib/ambientThemes";
 import { mergeCarouselSettings, type CarouselSettingsData } from "@/lib/carouselTypes";
 import type { Tables } from "@/integrations/supabase/types";
@@ -315,6 +316,7 @@ export default function CardView({
   };
 
   const ambientTheme = getCardAmbientTheme(theme);
+  const backgroundPhoto = getCardBackgroundPhoto(theme, card.cover_url);
 
   const getBackgroundStyle = () => {
     if (!theme) return {};
@@ -372,7 +374,7 @@ export default function CardView({
   return (
     <Card
       data-card-ambient-theme={ambientTheme}
-      className="relative border-0 rounded-2xl shadow-luxury transition-all duration-500 ease-out overflow-visible"
+      className="relative isolate border-0 rounded-2xl shadow-luxury transition-all duration-500 ease-out overflow-visible"
       style={{
         ...(ambientTheme === "classic"
           ? getBackgroundStyle()
@@ -382,6 +384,11 @@ export default function CardView({
         boxShadow: `var(--shadow-luxury), 0 0 0 1px ${basePrimary}15`,
       }}
     >
+      {backgroundPhoto && (
+        <div aria-hidden="true" className="card-photographic-backdrop">
+          <div className="card-photographic-scene" style={{ backgroundImage: `url(${JSON.stringify(backgroundPhoto)})` }} />
+        </div>
+      )}
       {/* Header using RiderHeader component */}
       <RiderHeader
         coverUrl={card.cover_url}

@@ -37,7 +37,8 @@ export interface ThemeVariant {
   text: string;
   accent?: string;
   buttonColor?: string;
-  backgroundType?: "solid" | "gradient" | "pattern";
+  backgroundType?: "solid" | "gradient" | "pattern" | "photo";
+  backgroundPhotoUrl?: string;
   gradientStart?: string;
   gradientEnd?: string;
   gradientDirection?: string;
@@ -186,6 +187,7 @@ export function initializeVariants(theme: CardTheme): CardTheme {
     accent: theme.accent,
     buttonColor: theme.buttonColor,
     backgroundType: theme.backgroundType,
+    backgroundPhotoUrl: theme.backgroundPhotoUrl,
     gradientStart: theme.gradientStart,
     gradientEnd: theme.gradientEnd,
     gradientDirection: theme.gradientDirection,
