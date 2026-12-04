@@ -2369,6 +2369,34 @@ export type Database = {
           },
         ]
       }
+      layout_background_photos: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          title: string | null
+          updated_at: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          title?: string | null
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          title?: string | null
+          updated_at?: string
+          url?: string
+        }
+        Relationships: []
+      }
       leads: {
         Row: {
           card_id: string | null

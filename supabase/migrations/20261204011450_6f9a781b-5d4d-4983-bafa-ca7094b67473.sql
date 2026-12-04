@@ -1,0 +1,1 @@
+CREATE POLICY "Exclude guest sessions" ON public.layout_background_photos AS RESTRICTIVE FOR ALL TO authenticated USING (COALESCE((auth.jwt() ->> 'is_anonymous')::boolean, false) = false) WITH CHECK (COALESCE((auth.jwt() ->> 'is_anonymous')::boolean, false) = false);
