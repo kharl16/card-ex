@@ -61,7 +61,7 @@
 - [x] Wire checked database saves for linked layout application/updates and verify the persisted design fields.
 - [x] Add branding scopes for this card, all owned cards, and every member's card (super admin only), with public-view persistence.
 - [x] Review and fix the security findings without breaking intentional public-card access; 284 app tests and 7 edge-function tests pass, privileged unsigned calls return 401, and public cards remain available.
-- [ ] Deploy the corrected MCP card-discovery function; waiting for the user's one-time Supabase CLI authorization because the deployment tool cannot deploy to this user-managed instance.
+- [x] Deploy the corrected MCP card-discovery function to the user-managed Supabase project; CLI authorization succeeded, deployment confirmed, live unsigned discovery returns 401 with an OAuth challenge, and the discovery regression test passes. Signed-in suspended-member discovery remains unverified without an app session.
 - [ ] Upload the user's supplied gold-logo image as a layout background and select it for a template; signed-in UI access remains unavailable for user-managed Supabase.
 - [ ] Apply disabled guest sign-in and leaked-password protection in hosted Supabase Auth; project configuration is updated, but the hosted scan still reports both settings.
 - [x] Set email confirmation links to the user's chosen 1-hour expiry; hosted Auth still needs the configuration applied.
