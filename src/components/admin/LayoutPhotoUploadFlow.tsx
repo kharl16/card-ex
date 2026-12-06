@@ -8,14 +8,24 @@ import { uploadOptimizedFile } from "@/lib/images";
 
 type Draft = { file: File; preview: string; title: string; status: "ready" | "preparing" | "uploading" | "saving" | "saved" | "error"; error?: string; uploadedUrl?: string };
 const labels = { ready: "Ready to save", preparing: "Preparing photo…", uploading: "Uploading photo…", saving: "Saving to library…", saved: "Saved to library", error: "Not saved" };
+// Same-tab drafts survive the auth guard unmounting this page. Never persisted to disk.
+const pendingDrafts = new Map<string, Draft[]>();
 
 export default function LayoutPhotoUploadFlow({ userId, onSaved, onBusyChange }: { userId: string; onSaved: () => Promise<void>; onBusyChange: (busy: boolean) => void }) {
-  const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [drafts, setDrafts] = useState<Draft[]>(() => pendingDrafts.get(userId) ?? []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
-  const urls = useRef(new Set<string>());
-  useEffect(() => () => { urls.current.forEach(URL.revokeObjectURL); }, []);
+  const urls = useRef(new Set(drafts.map((d) => d.preview)));
+  const saving = useRef(false);
+  useEffect(() => {
+    if (drafts.some((d) => d.status !== "saved")) pendingDrafts.set(userId, drafts);
+    else pendingDrafts.delete(userId);
+  }, [drafts, userId]);
+  useEffect(() => () => {
+    const retained = new Set((pendingDrafts.get(userId) ?? []).map((d) => d.preview));
+    urls.current.forEach((url) => { if (!retained.has(url)) URL.revokeObjectURL(url); });
+  }, [userId]);
 
   const choose = (files: FileList | null) => {
     const messages: string[] = [];
@@ -33,6 +43,8 @@ export default function LayoutPhotoUploadFlow({ userId, onSaved, onBusyChange }:
   };
   const patch = (preview: string, changes: Partial<Draft>) => setDrafts((old) => old.map((d) => d.preview === preview ? { ...d, ...changes } : d));
   const save = async () => {
+    if (saving.current) return;
+    saving.current = true;
     setBusy(true); onBusyChange(true); setError("");
     try {
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
@@ -52,7 +64,9 @@ export default function LayoutPhotoUploadFlow({ userId, onSaved, onBusyChange }:
         } catch (e) { patch(draft.preview, { status: "error", error: e instanceof Error ? e.message : "Photo could not be saved. Try again." }); }
       }
       await onSaved();
-    } finally { setBusy(false); onBusyChange(false); }
+    } catch (e) {
+      setError(e instanceof Error ? `${e.message} Please try again; your selected photos are kept.` : "Could not refresh your sign-in or photo library. Please try again; your selected photos are kept.");
+    } finally { saving.current = false; setBusy(false); onBusyChange(false); }
   };
   const completed = drafts.filter((d) => d.status === "saved").length;
   const pending = drafts.some((d) => d.status !== "saved");

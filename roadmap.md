@@ -67,3 +67,6 @@
 - [ ] Apply disabled guest sign-in and leaked-password protection in hosted Supabase Auth; project configuration is updated, but the hosted scan still reports both settings.
 - [x] Set email confirmation links to the user's chosen 1-hour expiry; hosted Auth still needs the configuration applied.
 - [x] Replace all 11 industry-template card backgrounds with matching photographic cover scenery; 38 tests pass and phone/laptop actual-card rendering verified with template design substituted. Signed-in template selection remains unavailable for user-managed Supabase.
+- [x] Test and fix guided photo-flow recovery and template scene saving; retained same-tab drafts, network recovery and confirmed saves covered by 18 passing tests; phone/laptop sign-in return checked.
+- [ ] Verify real signed-in photo upload, progress, preview and saving end-to-end; blocked by unavailable app session for user-managed Supabase.
+- [x] Verify existing Resend domain records and hourly trial sender; both reminder and expiration tests accepted for kharl16@yahoo.com on Dec 6. Delivery lookup is unavailable with the current key; inbox receipt needs user confirmation.

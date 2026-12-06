@@ -42,4 +42,4 @@
 - Resolve crawler metadata and image branding through the shared socialPreview mapper using saved title, company and bio; include bio in the versioned image URL so branding updates invalidate image caches.
 - Assemble shared video content through useGlobalVideos and filter legacy global image slides in buildShowcaseCategories, so both showcase renderers consume the same validated sequence without changing member media.
 - Store uploaded layout background photos in layout_background_photos and apply them by writing theme.backgroundType='photo' + backgroundPhotoUrl into a global template's layout_data via src/lib/layoutBackground.ts, so linked-card sync and CardView's photo backdrop reuse existing paths.
-- Stage layout-photo selections locally before explicit saving; show uploader milestones and preview template scenes through TemplatePreviewDialog before applying, so previews never mutate saved layouts.
+- Stage layout-photo selections in same-tab, owner-keyed memory through sign-in interruptions; show uploader milestones and await confirmed scene saves in TemplatePreviewDialog, so previews never mutate saved layouts or falsely report success.

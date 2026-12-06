@@ -53,12 +53,18 @@ export default function AdminLayoutBackgrounds() {
 
   const setTemplatePhoto = async (template: Template, url: string | null) => {
     setBusy(true);
-    const { error } = await supabase.from("card_templates")
-      .update({ layout_data: applyTemplateBackground(template.layout_data as unknown as Record<string, unknown>, url) as never })
-      .eq("id", template.id);
-    setBusy(false);
-    if (error) toast.error(error.message);
-    else { toast.success(url ? `“${template.name}” now uses this scene` : `“${template.name}” uses its cover scene again`); await load(); }
+    try {
+      const { data, error } = await supabase.from("card_templates")
+        .update({ layout_data: applyTemplateBackground(template.layout_data as unknown as Record<string, unknown>, url) as never })
+        .eq("id", template.id).select("id").single();
+      if (error || !data) throw error ?? new Error("The scene was not saved. Please check your access and try again.");
+      toast.success(url ? `“${template.name}” now uses this scene` : `“${template.name}” uses its cover scene again`);
+      await load();
+      return true;
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "The scene could not be saved. Please try again.");
+      return false;
+    } finally { setBusy(false); }
   };
 
   const remove = async (photo: Photo) => {
@@ -138,9 +144,10 @@ export default function AdminLayoutBackgrounds() {
       </div>
       <TemplatePreviewDialog
         template={preview ? { ...preview.template, layout_data: applyTemplateBackground(preview.template.layout_data as unknown as Record<string, unknown>, preview.url) as unknown as CardTemplate["layout_data"] } : null}
-        open={!!preview && !busy}
+        open={!!preview}
         onOpenChange={(open) => { if (!open) setPreview(null); }}
-        onSelect={() => { if (preview) void setTemplatePhoto(preview.template, preview.url); }}
+        onSelect={async () => preview ? setTemplatePhoto(preview.template, preview.url) : false}
+        selectLabel="Save scene"
       />
     </div>
   );

@@ -1,6 +1,8 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Check, X } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
 import CardView from "@/components/CardView";
 import type { CardTemplate, LayoutData } from "@/hooks/useTemplates";
 import type { Tables, Json } from "@/integrations/supabase/types";
@@ -11,7 +13,8 @@ interface TemplatePreviewDialogProps {
   template: CardTemplate | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSelect: (template: CardTemplate) => void;
+  onSelect: (template: CardTemplate) => void | boolean | Promise<void | boolean>;
+  selectLabel?: string;
 }
 
 /**
@@ -25,7 +28,9 @@ export function TemplatePreviewDialog({
   open,
   onOpenChange,
   onSelect,
+  selectLabel = "Use Template",
 }: TemplatePreviewDialogProps) {
+  const [saving, setSaving] = useState(false);
   if (!template) return null;
 
   const layoutData = template.layout_data as LayoutData;
@@ -125,18 +130,25 @@ export function TemplatePreviewDialog({
   // so we can pass an empty array here.
   const productImages: never[] = [];
 
-  const handleSelect = () => {
-    onSelect(template);
-    onOpenChange(false);
+  const handleSelect = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const result = await onSelect(template);
+      if (result !== false) onOpenChange(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "The template could not be saved. Please try again.");
+    } finally { setSaving(false); }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => { if (!saving) onOpenChange(next); }}>
       <DialogContent className="max-w-xl max-h-[92vh] p-0 overflow-hidden flex flex-col">
         <DialogHeader className="px-6 pt-6 pb-2 flex-shrink-0">
           <DialogTitle className="flex items-center gap-2">
             Preview: {template.name}
           </DialogTitle>
+          <DialogDescription className="sr-only">Card layout preview for {template.name}</DialogDescription>
         </DialogHeader>
 
         {/* Native scroll container — Radix ScrollArea was hiding the inner
@@ -157,15 +169,16 @@ export function TemplatePreviewDialog({
         <div className="flex gap-3 px-6 py-4 border-t bg-background flex-shrink-0">
           <Button
             variant="outline"
+            disabled={saving}
             onClick={() => onOpenChange(false)}
             className="flex-1 gap-2"
           >
             <X className="h-4 w-4" />
             Close
           </Button>
-          <Button onClick={handleSelect} className="flex-1 gap-2">
-            <Check className="h-4 w-4" />
-            Use Template
+          <Button disabled={saving} onClick={() => void handleSelect()} className="flex-1 gap-2">
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+            {saving ? "Saving…" : selectLabel}
           </Button>
         </div>
       </DialogContent>
