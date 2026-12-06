@@ -18,6 +18,8 @@ export interface UploadOptimizedOptions {
   forceOpaque?: boolean;
   /** Conservatively remove near-white bands connected to the image edges. */
   trimWhiteEdges?: boolean;
+  /** Completed milestones, not an estimated byte percentage. */
+  onStage?: (stage: "preparing" | "uploading" | "uploaded") => void;
 }
 
 export interface UploadOptimizedResult {
@@ -29,20 +31,26 @@ export interface UploadOptimizedResult {
 
 export async function uploadOptimizedFile(
   file: File | Blob,
-  { bucket, folder, kind, forceOpaque, trimWhiteEdges }: UploadOptimizedOptions
+  { bucket, folder, kind, forceOpaque, trimWhiteEdges, onStage }: UploadOptimizedOptions
 ): Promise<UploadOptimizedResult> {
+  onStage?.("preparing");
   const optimized = await optimizeForUpload(file, { kind, forceOpaque, trimWhiteEdges });
   const path = `${folder.replace(/\/+$/, "")}/${kind}/${optimized.contentHash}.${optimized.extension}`;
 
-  const { data, error } = await supabase.storage.from(bucket).upload(path, optimized.blob, {
+  onStage?.("uploading");
+  let data;
+  try {
+    const result = await supabase.storage.from(bucket).upload(path, optimized.blob, {
     cacheControl: IMMUTABLE_CACHE_CONTROL,
     upsert: true,
     contentType: optimized.mime,
-  });
-
-  URL.revokeObjectURL(optimized.previewUrl);
-
-  if (error) throw error;
+    });
+    if (result.error) throw result.error;
+    data = result.data;
+  } finally {
+    URL.revokeObjectURL(optimized.previewUrl);
+  }
+  onStage?.("uploaded");
 
   const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(data.path);
   return {

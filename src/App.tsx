@@ -53,7 +53,7 @@ import AdminBrochureTemplates from "./pages/admin/AdminBrochureTemplates";
 import AdminGlobalPackages from "./pages/admin/AdminGlobalPackages";
 import AdminGlobalVideos from "./pages/admin/AdminGlobalVideos";
 import AdminGlobalCoverPhotos from "./pages/admin/AdminGlobalCoverPhotos";
-import AdminLayoutBackgrounds from "./pages/admin/AdminLayoutBackgrounds";
+import AdminLayoutBackgrounds, { LayoutBackgroundSignInPrompt } from "./pages/admin/AdminLayoutBackgrounds";
 import AdminGlobalTestimonies from "./pages/admin/AdminGlobalTestimonies";
 import AdminOtpAudit from "./pages/admin/AdminOtpAudit";
 import AdminDeviceApprovals from "./pages/admin/AdminDeviceApprovals";
@@ -373,7 +373,7 @@ const AnimatedRoutes = () => {
             </PageTransition>
           }
         />
-        <Route path="/admin/layout-backgrounds" element={<PageTransition><RequireAuth><AdminLayoutBackgrounds /></RequireAuth></PageTransition>} />
+        <Route path="/admin/layout-backgrounds" element={<PageTransition><RequireAuth signedOutContent={<LayoutBackgroundSignInPrompt />}><AdminLayoutBackgrounds /></RequireAuth></PageTransition>} />
         <Route
           path="/admin/global-cover-photos"
           element={
