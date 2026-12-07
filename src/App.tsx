@@ -46,6 +46,7 @@ import RecentPage from "./pages/resources/RecentPage";
 import AdminResources from "./pages/admin/AdminResources";
 import AdminAITraining from "./pages/admin/AdminAITraining";
 import AdminGcashPayments from "./pages/admin/AdminGcashPayments";
+import AdminEmailDelivery from "./pages/admin/AdminEmailDelivery";
 import AdminGlobalProducts from "./pages/admin/AdminGlobalProducts";
 import AdminGlobalBrochures from "./pages/admin/AdminGlobalBrochures";
 import AdminBrochurePreview from "./pages/admin/AdminBrochurePreview";
@@ -299,6 +300,16 @@ const AnimatedRoutes = () => {
             <PageTransition>
               <RequireAuth>
                 <AdminReferrals />
+              </RequireAuth>
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/admin/email-delivery"
+          element={
+            <PageTransition>
+              <RequireAuth>
+                <AdminEmailDelivery />
               </RequireAuth>
             </PageTransition>
           }

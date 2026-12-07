@@ -1658,6 +1658,52 @@ export type Database = {
           },
         ]
       }
+      free_access_email_log: {
+        Row: {
+          card_id: string | null
+          created_at: string
+          error: string | null
+          id: string
+          is_test: boolean
+          kind: string
+          recipient: string | null
+          resend_id: string | null
+          sent_at: string
+          status: string
+          status_updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          card_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          is_test?: boolean
+          kind: string
+          recipient?: string | null
+          resend_id?: string | null
+          sent_at?: string
+          status?: string
+          status_updated_at?: string
+          user_id: string
+        }
+        Update: {
+          card_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          is_test?: boolean
+          kind?: string
+          recipient?: string | null
+          resend_id?: string | null
+          sent_at?: string
+          status?: string
+          status_updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       free_access_email_tests: {
         Row: {
           activate_url: string | null

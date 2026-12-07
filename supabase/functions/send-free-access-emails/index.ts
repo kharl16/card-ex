@@ -95,7 +95,7 @@ async function deliveryStatus(id: string): Promise<string | null> {
 type Admin = ReturnType<typeof createClient>;
 
 /** Builds and sends one free-week email for a member. Returns where it went. */
-async function sendFor(admin: Admin, userId: string, cardIdHint: string | null, kind: Kind, endsAt: string) {
+async function sendFor(admin: Admin, userId: string, cardIdHint: string | null, kind: Kind, endsAt: string, isTest = false) {
   const { data: u, error: uErr } = await admin.auth.admin.getUserById(userId);
   const email = u?.user?.email;
   if (uErr || !email) throw new Error(uErr?.message ?? "no email on account");
@@ -111,8 +111,18 @@ async function sendFor(admin: Admin, userId: string, cardIdHint: string | null, 
   const activateUrl = cardId ? `${APP_URL}/billing/${cardId}` : `${APP_URL}/dashboard`;
 
   const { subject, html, text } = buildEmail(kind, name, endsAt, activateUrl);
-  const resendId = await sendEmail(email, subject, html, text);
-  return { email, activateUrl, resendId };
+  try {
+    const resendId = await sendEmail(email, subject, html, text);
+    await admin.from("free_access_email_log").insert({
+      user_id: userId, card_id: cardId, kind, recipient: email, resend_id: resendId, is_test: isTest, status: "sent",
+    });
+    return { email, activateUrl, resendId };
+  } catch (e) {
+    await admin.from("free_access_email_log").insert({
+      user_id: userId, card_id: cardId, kind, recipient: email, is_test: isTest, status: "failed", error: (e as Error).message.slice(0, 500),
+    });
+    throw e;
+  }
 }
 
 /**
@@ -127,7 +137,7 @@ async function processTests(admin: Admin) {
     try {
       const { data: g } = await admin.from("free_access_grants").select("card_id,ends_at").eq("user_id", t.user_id).maybeSingle();
       const grant = g as { card_id: string | null; ends_at: string | null } | null;
-      const r = await sendFor(admin, t.user_id, grant?.card_id ?? null, t.kind, grant?.ends_at ?? new Date().toISOString());
+      const r = await sendFor(admin, t.user_id, grant?.card_id ?? null, t.kind, grant?.ends_at ?? new Date().toISOString(), true);
       await admin.from("free_access_email_tests").update({
         sent_at: new Date().toISOString(), recipient: r.email, activate_url: r.activateUrl, resend_id: r.resendId, delivery_status: "sent",
       }).eq("id", t.id);

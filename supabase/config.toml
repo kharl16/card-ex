@@ -84,3 +84,6 @@ otp_expiry = 3600
 
 [functions.send-free-access-emails]
 verify_jwt = false
+
+[functions.resend-email-events]
+verify_jwt = false
