@@ -4,7 +4,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Download, Share2, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
 import { CloseButton3D } from "@/components/ui/close-button-3d";
-import { shareSingleImage, downloadSingleImage } from "@/lib/share";
+import { shareSingleImage, prepareImageForShare, canShareFiles, downloadSingleImage } from "@/lib/share";
 import ShareModal from "@/components/carousel/ShareModal";
 import type { LightboxImage } from "@/hooks/useLightbox";
 import { getRenderUrl } from "@/lib/images";
@@ -131,6 +131,11 @@ export default function LightboxDialog({
       }
     }
   }, [open, images, index, currentImage?.url]);
+
+  // Warm only the open photo; cached files let native sharing start on the tap.
+  useEffect(() => {
+    if (open && currentImage?.url && canShareFiles()) void prepareImageForShare(currentImage.url);
+  }, [open, currentImage?.url]);
 
   const handleDownload = useCallback(async () => {
     if (!currentImage?.url) return;

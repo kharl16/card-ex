@@ -6,6 +6,7 @@ import { CloseButton3D } from "@/components/ui/close-button-3d";
 import { getEmbedUrl, getShareUrl, getDownloadUrl, isFacebookVideoUrl } from "@/lib/videoUtils";
 import type { VideoItem } from "@/lib/videoUtils";
 import { toast } from "sonner";
+import { shareSelectedVideo } from "@/lib/share";
 
 interface VideoFullscreenDialogProps {
   open: boolean;
@@ -34,19 +35,7 @@ export default function VideoFullscreenDialog({
   const downloadLink = isImage ? video.url : getDownloadUrl(video.url);
 
   const handleShare = async () => {
-    const text = isImage
-      ? `${video.title || "Check out this photo!"}\n${shareLink}`
-      : `🎬 ${video.title || "Check out this video!"}\n${shareLink}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: video.title || (isImage ? "Photo" : "Video"), url: shareLink });
-      } catch {
-        // User cancelled or share failed
-      }
-    } else {
-      await navigator.clipboard.writeText(text);
-      toast.success("Link copied to clipboard!");
-    }
+    await shareSelectedVideo(video);
   };
 
   const handleDownload = () => {

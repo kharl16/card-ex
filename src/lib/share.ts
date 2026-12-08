@@ -1,6 +1,6 @@
 import JSZip from "jszip";
 import { toast } from "@/hooks/use-toast";
-import { getPublicCardUrl } from "@/lib/cardUrl";
+import { getShareUrl, type VideoItem } from "@/lib/videoUtils";
 
 export type CarouselKind = "brochure" | "products" | "packages" | "testimonies" | "videos";
 
@@ -45,18 +45,55 @@ export function isMobileDevice(): boolean {
 export function canShareFiles(): boolean {
   return (
     typeof navigator !== "undefined" &&
-    "share" in navigator &&
-    "canShare" in navigator
+    typeof navigator.share === "function" &&
+    typeof navigator.canShare === "function"
   );
 }
 
-// Check if we should use native file sharing
-// On mobile: always use native share if available
-// On desktop: only use native share for URL-only sharing (not file sharing, which opens Windows dialog)
+// Use capabilities, not device sniffing: desktops can share files too.
 export function shouldUseNativeFileShare(): boolean {
-  // Only use native file sharing on mobile devices
-  // Desktop will fall back to ShareModal/SharePage for better UX
-  return canShareFiles() && isMobileDevice();
+  return canShareFiles();
+}
+
+// Keep a small, bounded cache so the share call can run directly on a tap.
+const preparedImages = new Map<string, File>();
+const preparingImages = new Map<string, Promise<File | null>>();
+export function prepareImageForShare(imageUrl: string): Promise<File | null> {
+  const cached = preparedImages.get(imageUrl);
+  if (cached) return Promise.resolve(cached);
+  const pending = preparingImages.get(imageUrl);
+  if (pending) return pending;
+  const request = (async () => {
+    const blob = await fetchImageAsBlob(imageUrl);
+    if (!blob || !blob.type.startsWith("image/")) return null;
+    const filename = getFilenameFromUrl(imageUrl);
+    const file = new File([blob], filename, { type: blob.type });
+    while (preparedImages.size >= 10) {
+      const oldest = preparedImages.keys().next().value;
+      if (oldest === undefined) break;
+      preparedImages.delete(oldest);
+    }
+    preparedImages.set(imageUrl, file);
+    return file;
+  })().catch(() => null).finally(() => preparingImages.delete(imageUrl));
+  preparingImages.set(imageUrl, request);
+  return request;
+}
+
+/** File-only payloads prevent Messenger from choosing caption/link over attachments.
+ * Call with already prepared files from a fresh button tap after a slow fetch.
+ */
+export async function sharePreparedImages(files: File[]): Promise<ShareResult> {
+  if (!files.length || !canShareFiles()) return { ok: false, showModal: true, reason: "files_unavailable" };
+  const data: ShareData = { files };
+  try {
+    if (!navigator.canShare(data)) return { ok: false, showModal: true, reason: "files_unsupported" };
+    await navigator.share(data);
+    return { ok: true };
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "name" in error && error.name === "AbortError") return { ok: false, reason: "cancelled" };
+    return { ok: false, showModal: true, reason: "file_share_failed" };
+  }
 }
 
 // Fetch image as blob
@@ -86,227 +123,68 @@ function getFilenameFromUrl(url: string, fallback = "image"): string {
   return `${fallback}.jpg`;
 }
 
-// Get MIME type from filename/blob
-function getMimeType(blob: Blob, filename: string): string {
-  if (blob.type && blob.type.startsWith("image/")) {
-    return blob.type;
-  }
-  const ext = filename.split(".").pop()?.toLowerCase();
-  switch (ext) {
-    case "png":
-      return "image/png";
-    case "gif":
-      return "image/gif";
-    case "webp":
-      return "image/webp";
-    case "svg":
-      return "image/svg+xml";
-    default:
-      return "image/jpeg";
-  }
-}
-
 /**
  * Share a single image via native share.
  * If Web Share isn't supported, returns showModal: true so caller can open ShareModal.
  */
 export async function shareSingleImage(opts: ShareSingleOptions): Promise<ShareResult> {
-  const { imageUrl, filenameHint, title = "Check this out!", text = "", url } = opts;
-
-  // Try Web Share API with file
-  if (shouldUseNativeFileShare()) {
-    try {
-      const blob = await fetchImageAsBlob(imageUrl);
-      if (blob) {
-        const filename = filenameHint || getFilenameFromUrl(imageUrl);
-        const mimeType = getMimeType(blob, filename);
-        const file = new File([blob], filename, { type: mimeType });
-
-        const shareData: ShareData = {
-          title,
-          text,
-          files: [file],
-        };
-
-        // Add URL if provided
-        if (url) {
-          shareData.url = url;
-        }
-
-        // Check if device can share this data
-        if (navigator.canShare(shareData)) {
-          await navigator.share(shareData);
-          return { ok: true };
-        }
-      }
-    } catch (error: unknown) {
-      // User cancelled or share failed - check if it was a cancel
-      if (error instanceof Error && error.name === "AbortError") {
-        return { ok: false, reason: "cancelled" };
-      }
-      console.warn("Web Share with file failed, trying fallback:", error);
-    }
+  const { imageUrl, title = "Photo", text = "" } = opts;
+  let file = preparedImages.get(imageUrl);
+  if (!file && canShareFiles()) file = (await prepareImageForShare(imageUrl)) ?? undefined;
+  if (file) {
+    const result = await sharePreparedImages([file]);
+    if (result.ok || result.reason === "cancelled") return result;
   }
-
-  // Fallback: Try sharing just the URL (no file)
-  if (typeof navigator !== "undefined" && "share" in navigator) {
-    try {
-      await navigator.share({
-        title,
-        text: text || "Check out this image",
-        url: url || imageUrl,
-      });
-      return { ok: true };
-    } catch (error: unknown) {
-      if (error instanceof Error && error.name === "AbortError") {
-        return { ok: false, reason: "cancelled" };
-      }
-      console.warn("Web Share URL fallback failed:", error);
-    }
-  }
-
-  // Web Share not available - signal to open ShareModal
+  // Never silently replace the selected attachment with a card/caption share.
   return {
     ok: false,
-    reason: "no_share_api",
+    reason: "file_share_unavailable",
     showModal: true,
-    modalData: {
-      imageUrls: [imageUrl],
-      publicCardUrl: url || imageUrl,
-      title,
-      text: text || "Check out this image",
-    },
+    modalData: { imageUrls: [imageUrl], publicCardUrl: imageUrl, title, text },
   };
 }
 
-/**
- * Share all images in a carousel.
- * Uses Web Share API if available, otherwise returns showModal: true so caller can open ShareModal.
- */
+/** Share precisely the selected images in their selected order, or offer a retry/download. */
 export async function shareAllImages(opts: ShareAllOptions): Promise<ShareResult> {
-  const { imageUrls, carouselKind, title = "Check out these images!", text = "", url } = opts;
-
-  if (imageUrls.length === 0) {
-    return { ok: false, reason: "no_images" };
-  }
-
-  // Single image? Just share directly
-  if (imageUrls.length === 1) {
-    return shareSingleImage({
-      imageUrl: imageUrls[0],
-      title,
-      text,
-      url,
-    });
-  }
-
-  // Try Web Share API with multiple image files on mobile
-  if (shouldUseNativeFileShare()) {
-    try {
-      // Limit to first 10 images for native share to avoid hitting system limits
-      // Most devices struggle with more than 10 large image files
-      const maxImagesForNativeShare = 10;
-      const imagesToShare = imageUrls.slice(0, maxImagesForNativeShare);
-      const totalImages = imageUrls.length;
-      
-      toast({
-        title: "Preparing images...",
-        description: `Preparing ${imagesToShare.length}${totalImages > maxImagesForNativeShare ? ` of ${totalImages}` : ""} images to share`,
-      });
-
-      // Fetch all images as files
-      const files: File[] = [];
-      const fetchPromises = imagesToShare.map(async (imgUrl, index) => {
-        const blob = await fetchImageAsBlob(imgUrl);
-        if (blob) {
-          const filename = getFilenameFromUrl(imgUrl, `${carouselKind}-${index + 1}`);
-          const mimeType = getMimeType(blob, filename);
-          files.push(new File([blob], filename, { type: mimeType }));
-        }
-      });
-
-      await Promise.all(fetchPromises);
-
-      if (files.length === 0) {
-        throw new Error("No images could be fetched");
-      }
-
-      const shareData: ShareData = {
-        title,
-        text: totalImages > maxImagesForNativeShare 
-          ? `${text} (Showing ${files.length} of ${totalImages} images)`
-          : text,
-        files,
-      };
-
-      // Add the public URL if provided
-      if (url) {
-        shareData.url = url;
-      }
-
-      if (navigator.canShare(shareData)) {
-        await navigator.share(shareData);
-        return { ok: true };
-      } else {
-        // canShare returned false - try with fewer files
-        console.warn("canShare returned false, trying with fewer images");
-        
-        // Try with just first 5 images
-        if (files.length > 5) {
-          const reducedFiles = files.slice(0, 5);
-          const reducedShareData: ShareData = {
-            title,
-            text: `${text} (Showing 5 of ${totalImages} images)`,
-            files: reducedFiles,
-          };
-          if (url) reducedShareData.url = url;
-          
-          if (navigator.canShare(reducedShareData)) {
-            await navigator.share(reducedShareData);
-            return { ok: true };
-          }
-        }
-        
-        throw new Error("Device cannot share this many files");
-      }
-    } catch (error: unknown) {
-      if (error instanceof Error && error.name === "AbortError") {
-        return { ok: false, reason: "cancelled" };
-      }
-      console.warn("Web Share with files failed, trying URL fallback:", error);
+  const { imageUrls, title = "Photos", text = "" } = opts;
+  if (!imageUrls.length) return { ok: false, reason: "no_images" };
+  if (imageUrls.length === 1) return shareSingleImage({ imageUrl: imageUrls[0], title, text });
+  if (canShareFiles()) {
+    const prepared = await Promise.all(imageUrls.map(prepareImageForShare));
+    const files = prepared.filter((file): file is File => file !== null);
+    // A partial fetch must not silently omit selected photos.
+    if (files.length === imageUrls.length) {
+      const result = await sharePreparedImages(files);
+      if (result.ok || result.reason === "cancelled") return result;
     }
   }
-
-  // Fallback: Try sharing just the URL (without files)
-  // This works on both mobile and desktop
-  if (typeof navigator !== "undefined" && "share" in navigator && url) {
-    try {
-      await navigator.share({
-        title,
-        text: text || `Check out these ${imageUrls.length} images!`,
-        url,
-      });
-      return { ok: true };
-    } catch (error: unknown) {
-      if (error instanceof Error && error.name === "AbortError") {
-        return { ok: false, reason: "cancelled" };
-      }
-      console.warn("Web Share URL fallback failed:", error);
-    }
-  }
-
-  // Web Share not available - signal to open ShareModal
   return {
     ok: false,
-    reason: "no_share_api",
+    reason: "file_share_unavailable",
     showModal: true,
-    modalData: {
-      imageUrls,
-      publicCardUrl: url || "",
-      title,
-      text: text || `Check out these ${imageUrls.length} images!`,
-    },
+    modalData: { imageUrls, publicCardUrl: imageUrls[0], title, text },
   };
+}
+
+/** Hosted videos share their own public provider URL, never the surrounding card. */
+export async function shareSelectedVideo(video: VideoItem): Promise<ShareResult> {
+  const url = getShareUrl(video.url);
+  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    try {
+      await navigator.share({ url });
+      return { ok: true };
+    } catch (error) {
+      if (typeof error === "object" && error !== null && "name" in error && error.name === "AbortError") return { ok: false, reason: "cancelled" };
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast({ title: "Video link copied", description: "The selected video's link is ready to paste." });
+    return { ok: true, reason: "copied" };
+  } catch {
+    toast({ title: "Couldn't share this video", description: "Please try again.", variant: "destructive" });
+    return { ok: false, reason: "share_failed" };
+  }
 }
 
 /**

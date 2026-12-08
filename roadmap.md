@@ -70,3 +70,5 @@
 - [x] Test and fix guided photo-flow recovery and template scene saving; retained same-tab drafts, network recovery and confirmed saves covered by 18 passing tests; phone/laptop sign-in return checked.
 - [ ] Verify real signed-in photo upload, progress, preview and saving end-to-end; blocked by unavailable app session for user-managed Supabase.
 - [x] Verify existing Resend domain records and hourly trial sender; both reminder and expiration tests accepted for kharl16@yahoo.com on Dec 6. Delivery lookup is unavailable with the current key; inbox receipt needs user confirmation.
+
+- [x] Fix Actual Card selected-photo sharing and preserve multi-photo selections; 30 focused tests pass. Real public photo bytes, fresh-tap retry, and selected-video URLs verified on phone/laptop with the native share handoff captured; actual Messenger recipient delivery requires a real-device check after publishing.

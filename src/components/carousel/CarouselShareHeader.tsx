@@ -1,8 +1,7 @@
 import React, { useCallback, useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Share2, Download } from "lucide-react";
-import { shareAllImages, downloadAllAsZip, isMobileDevice, type CarouselKind } from "@/lib/share";
+import { shareAllImages, downloadAllAsZip, type CarouselKind } from "@/lib/share";
 import ShareModal from "@/components/carousel/ShareModal";
 import ImageSelectionDialog from "@/components/carousel/ImageSelectionDialog";
 
@@ -34,8 +33,8 @@ export default function CarouselShareHeader({
   className = "",
   onShareEvent,
 }: CarouselShareHeaderProps) {
-  const navigate = useNavigate();
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [selectedShareUrls, setSelectedShareUrls] = useState<string[]>([]);
   const [imageSelectionOpen, setImageSelectionOpen] = useState(false);
   const [downloadSelectionOpen, setDownloadSelectionOpen] = useState(false);
   
@@ -67,19 +66,10 @@ export default function CarouselShareHeader({
     if (result.ok) {
       onShareEvent?.("share_all");
     } else if (result.showModal) {
-      // Check if we're on mobile - on mobile, show modal instead of navigating to share page
-      if (isMobileDevice()) {
-        setShareModalOpen(true);
-      } else {
-        // On desktop, navigate to dedicated share page if slug available
-        if (cardSlug) {
-          navigate(`/c/${cardSlug}/share/${carouselKind}`);
-        } else {
-          setShareModalOpen(true);
-        }
-      }
+      setSelectedShareUrls(urlsToShare);
+      setShareModalOpen(true);
     }
-  }, [carouselKind, displayTitle, kindLabel, shareUrl, onShareEvent, cardSlug, navigate]);
+  }, [carouselKind, displayTitle, kindLabel, shareUrl, onShareEvent]);
 
   // Handle share button click - show selection dialog
   const handleShareAll = useCallback(async () => {
@@ -173,10 +163,10 @@ export default function CarouselShareHeader({
       <ShareModal
         open={shareModalOpen}
         onOpenChange={setShareModalOpen}
-        imageUrls={imageUrls}
+        imageUrls={selectedShareUrls}
         publicCardUrl={shareUrl || ""}
         title={`${displayTitle} from Card-Ex`}
-        text={`Check out these ${imageUrls.length} ${kindLabel.toLowerCase()} images!`}
+        text={`Check out these ${selectedShareUrls.length} ${kindLabel.toLowerCase()} images!`}
       />
     </>
   );

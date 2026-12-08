@@ -1,171 +1,109 @@
-import React from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Mail } from "lucide-react";
-import {
-  SiFacebook,
-  SiMessenger,
-  SiWhatsapp,
-  SiTelegram,
-  SiX,
-  SiViber,
-} from "react-icons/si";
-
-// Social share URL generators
-function getMessengerShareUrl(url: string): string {
-  // Messenger web share (no app_id needed for basic link sharing)
-  return `https://www.facebook.com/dialog/share?display=popup&href=${encodeURIComponent(url)}`;
-}
-
-function getFacebookShareUrl(url: string): string {
-  return `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
-}
-
-function getWhatsAppShareUrl(text: string, url: string): string {
-  return `https://wa.me/?text=${encodeURIComponent(text + " " + url)}`;
-}
-
-function getTelegramShareUrl(text: string, url: string): string {
-  return `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
-}
-
-function getXShareUrl(text: string, url: string): string {
-  return `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
-}
-
-function getViberShareUrl(text: string, url: string): string {
-  return `viber://forward?text=${encodeURIComponent(text + " " + url)}`;
-}
-
-function getEmailShareUrl(subject: string, body: string): string {
-  return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-}
+import React, { useEffect, useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Download, Link, Loader2, Mail, Share2 } from "lucide-react";
+import { SiMessenger, SiFacebook, SiWhatsapp, SiTelegram, SiX, SiViber } from "react-icons/si";
+import { toast } from "sonner";
+import { canShareFiles, prepareImageForShare, sharePreparedImages, downloadSingleImage, downloadAllAsZip } from "@/lib/share";
 
 interface ShareModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The image URL(s) to share - can be single or multiple */
   imageUrls: string[];
-  /** The public card URL - NOT the editor URL */
   publicCardUrl: string;
-  /** Title for share actions */
   title: string;
-  /** Text for share actions */
   text?: string;
-  /** Preview thumbnail URL (usually first image) */
   thumbnailUrl?: string;
 }
 
-export default function ShareModal({
-  open,
-  onOpenChange,
-  imageUrls,
-  publicCardUrl,
-  title,
-  text = "Check out these images!",
-  thumbnailUrl,
-}: ShareModalProps) {
-  const primaryImageUrl = imageUrls[0] || thumbnailUrl || "";
-  const isMultiple = imageUrls.length > 1;
+export default function ShareModal({ open, onOpenChange, imageUrls, title, thumbnailUrl }: ShareModalProps) {
+  const [files, setFiles] = useState<File[]>([]);
+  const [preparing, setPreparing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const selectionKey = JSON.stringify(imageUrls);
+  useEffect(() => {
+    if (!open || !canShareFiles()) return;
+    let active = true;
+    setFiles([]);
+    setFailed(false);
+    setPreparing(true);
+    const urls: string[] = JSON.parse(selectionKey);
+    Promise.all(urls.map(prepareImageForShare)).then((prepared) => {
+      if (!active) return;
+      const ready = prepared.filter((file): file is File => file !== null);
+      setFiles(ready.length === urls.length ? ready : []);
+      setFailed(ready.length !== urls.length);
+      setPreparing(false);
+    });
+    return () => { active = false; };
+  }, [open, selectionKey, retry]);
 
-  // For sharing, we share the card URL so recipients can view all images
-  const shareUrl = publicCardUrl;
-  const shareText = isMultiple
-    ? `${text} (${imageUrls.length} images)`
-    : text;
-
-  const openShareUrl = (url: string) => {
-    window.open(url, "_blank", "noopener,noreferrer,width=600,height=400");
+  const multiple = imageUrls.length > 1;
+  const share = async () => {
+    setBusy(true);
+    // Files are ready before this tap, preserving the browser's share permission.
+    const result = await sharePreparedImages(files);
+    setBusy(false);
+    if (result.ok) onOpenChange(false);
+    else if (result.reason !== "cancelled") {
+      toast.error("This browser couldn't attach the photos. Download them and attach them in Messenger.");
+    }
   };
-
-  const socialButtons = [
-    {
-      name: "Messenger",
-      icon: SiMessenger,
-      color: "bg-gradient-to-r from-[#00C6FF] to-[#0078FF]",
-      onClick: () => openShareUrl(getMessengerShareUrl(shareUrl)),
-    },
-    {
-      name: "Facebook",
-      icon: SiFacebook,
-      color: "bg-[#1877F2]",
-      onClick: () => openShareUrl(getFacebookShareUrl(shareUrl)),
-    },
-    {
-      name: "WhatsApp",
-      icon: SiWhatsapp,
-      color: "bg-[#25D366]",
-      onClick: () => openShareUrl(getWhatsAppShareUrl(shareText, shareUrl)),
-    },
-    {
-      name: "Telegram",
-      icon: SiTelegram,
-      color: "bg-[#26A5E4]",
-      onClick: () => openShareUrl(getTelegramShareUrl(shareText, shareUrl)),
-    },
-    {
-      name: "X",
-      icon: SiX,
-      color: "bg-black",
-      onClick: () => openShareUrl(getXShareUrl(shareText, shareUrl)),
-    },
-    {
-      name: "Viber",
-      icon: SiViber,
-      color: "bg-[#7360F2]",
-      onClick: () => openShareUrl(getViberShareUrl(shareText, shareUrl)),
-    },
-    {
-      name: "Email",
-      icon: Mail,
-      color: "bg-[#EA4335]",
-      onClick: () => {
-        const body = `${shareText}\n\n${shareUrl}`;
-        window.location.href = getEmailShareUrl(title, body);
-      },
-    },
+  const download = async () => {
+    setBusy(true);
+    const result = multiple
+      ? await downloadAllAsZip({ imageUrls, carouselKind: "brochure" })
+      : await downloadSingleImage(imageUrls[0]);
+    setBusy(false);
+    if (result.ok) toast.success(multiple ? "Photos downloaded as a ZIP. Extract them to attach in Messenger." : "Photo downloaded. Attach it in Messenger.");
+  };
+  const copyLinks = async () => {
+    try {
+      await navigator.clipboard.writeText(imageUrls.join("\n"));
+      toast.success(multiple ? "Selected photo links copied" : "Photo link copied");
+    } catch { toast.error("Couldn't copy the photo link"); }
+  };
+  const photoUrl = imageUrls[0] || "";
+  const encodedUrl = encodeURIComponent(photoUrl);
+  const encodedLinks = encodeURIComponent(imageUrls.join("\n"));
+  const linkActions = [
+    { name: "Facebook", icon: SiFacebook, url: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`, singleOnly: true },
+    { name: "WhatsApp", icon: SiWhatsapp, url: `https://wa.me/?text=${encodedLinks}` },
+    { name: "Telegram", icon: SiTelegram, url: `https://t.me/share/url?url=${encodedUrl}&text=${multiple ? encodedLinks : encodeURIComponent(title)}` },
+    { name: "X", icon: SiX, url: `https://twitter.com/intent/tweet?text=${encodedLinks}` },
+    { name: "Viber", icon: SiViber, url: `viber://forward?text=${encodedLinks}` },
+    { name: "Email", icon: Mail, url: `mailto:?subject=${encodeURIComponent(title)}&body=${encodedLinks}` },
   ];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Share {isMultiple ? `${imageUrls.length} Images` : "Image"}</DialogTitle>
-        </DialogHeader>
-
-        {/* Thumbnail preview */}
-        {primaryImageUrl && (
-          <div className="flex justify-center mb-4">
-            <div className="relative w-32 h-32 rounded-lg overflow-hidden bg-muted">
-              <img
-                src={primaryImageUrl}
-                alt="Preview"
-                className="w-full h-full object-cover"
-              />
-              {isMultiple && (
-                <div className="absolute bottom-1 right-1 bg-black/70 text-white text-xs px-2 py-0.5 rounded">
-                  +{imageUrls.length - 1} more
-                </div>
-              )}
+        <DialogHeader><DialogTitle>Share {multiple ? `${imageUrls.length} photos` : "photo"}</DialogTitle></DialogHeader>
+        {(imageUrls[0] || thumbnailUrl) && (
+          <div className="flex justify-center">
+            <div className="relative h-32 w-32 overflow-hidden rounded-lg bg-muted">
+              <img src={imageUrls[0] || thumbnailUrl} alt={title} className="h-full w-full object-contain" />
+              {multiple && <span className="absolute bottom-1 right-1 rounded bg-background/90 px-2 text-xs text-foreground">+{imageUrls.length - 1}</span>}
             </div>
           </div>
         )}
-
-        {/* Social share buttons */}
-        <div className="grid grid-cols-4 gap-3">
-          {socialButtons.map((btn) => (
-            <button
-              key={btn.name}
-              onClick={btn.onClick}
-              className={`${btn.color} flex flex-col items-center justify-center p-3 rounded-xl hover:opacity-90 transition-opacity`}
-            >
-              <btn.icon className="h-6 w-6 text-white" />
-              <span className="text-[10px] text-white mt-1 font-medium">{btn.name}</span>
-            </button>
+        {preparing && <p role="status" className="flex items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Preparing photos…</p>}
+        {failed && <Button variant="outline" onClick={() => setRetry((value) => value + 1)}>Retry preparing photos</Button>}
+        {canShareFiles() && (
+          <div className="grid grid-cols-2 gap-3">
+            <Button onClick={share} disabled={!files.length || preparing || busy} className="min-h-11 gap-2"><Share2 className="h-4 w-4" />Share photos</Button>
+            <Button variant="outline" onClick={share} disabled={!files.length || preparing || busy} className="min-h-11 gap-2"><SiMessenger className="h-4 w-4" />Messenger</Button>
+          </div>
+        )}
+        <Button variant="outline" onClick={download} disabled={busy || !imageUrls.length} className="min-h-11 gap-2"><Download className="h-4 w-4" />{multiple ? "Download photos (ZIP)" : "Download photo"}</Button>
+        <Button variant="ghost" onClick={copyLinks} disabled={!imageUrls.length} className="min-h-11 gap-2"><Link className="h-4 w-4" />{multiple ? "Copy selected photo links" : "Copy photo link"}</Button>
+        <div className="grid grid-cols-3 gap-2">
+          {linkActions.filter((action) => !multiple || !action.singleOnly).map((action) => (
+            <Button key={action.name} variant="outline" className="min-h-11 gap-1.5 px-2 text-xs" aria-label={`Share photo links via ${action.name}`} onClick={() => window.open(action.url, "_blank", "noopener,noreferrer")}>
+              <action.icon className="h-4 w-4 shrink-0" />{action.name}
+            </Button>
           ))}
         </div>
       </DialogContent>

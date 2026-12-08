@@ -44,3 +44,5 @@
 - Store uploaded layout background photos in layout_background_photos and apply them by writing theme.backgroundType='photo' + backgroundPhotoUrl into a global template's layout_data via src/lib/layoutBackground.ts, so linked-card sync and CardView's photo backdrop reuse existing paths.
 - Stage layout-photo selections in same-tab, owner-keyed memory through sign-in interruptions; show uploader milestones and await confirmed scene saves in TemplatePreviewDialog, so previews never mutate saved layouts or falsely report success.
 - Track free-week email delivery in free_access_email_log (written by send-free-access-emails, updated only by the Svix-verified resend-email-events webhook), so super admins see real delivery without broad Resend API keys.
+
+- Share selected gallery photos through file-only Web Share payloads; prepare before the final tap and retain selections in retry/download dialogs, never substitute a card URL. Share hosted videos through videoUtils provider links because embedded players do not expose attachable files.

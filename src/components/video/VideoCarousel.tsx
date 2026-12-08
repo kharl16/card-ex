@@ -16,11 +16,10 @@ import VideoFullscreenDialog from "@/components/video/VideoFullscreenDialog";
 import {
   getEmbedUrl,
   getThumbnailUrl,
-  getShareUrl,
   getDownloadUrl,
   type VideoItem,
 } from "@/lib/videoUtils";
-import { toast } from "sonner";
+import { shareSelectedVideo } from "@/lib/share";
 
 interface VideoCarouselProps {
   videos: VideoItem[];
@@ -91,19 +90,7 @@ export default function VideoCarousel({
   }, [videos.length]);
 
   const handleShare = useCallback(async (video: VideoItem) => {
-    const link = getShareUrl(video.url);
-    const isImage = video.mediaType === "image";
-    const text = isImage
-      ? `${video.title || "Check out this photo!"}\n${link}`
-      : `🎬 ${video.title || "Check out this video!"}\n${link}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: video.title || (isImage ? "Photo" : "Video"), url: link });
-      } catch { /* cancelled */ }
-    } else {
-      await navigator.clipboard.writeText(text);
-      toast.success("Link copied!");
-    }
+    await shareSelectedVideo(video);
   }, []);
 
   if (videos.length === 0) return null;
