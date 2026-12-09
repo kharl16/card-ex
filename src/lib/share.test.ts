@@ -14,6 +14,15 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("selected-media sharing", () => {
+  it("sends optimized JPEG bytes with a JPEG filename even when the selected photo URL ends in PNG", async () => {
+    const imageUrl = `https://example.com/optimized-${++seq}.png`;
+    await shareSingleImage({ imageUrl, url: "https://tagex.app/c/owner" });
+    const payload = share.mock.calls[0][0] as ShareData;
+    expect(Object.keys(payload)).toEqual(["files"]);
+    expect(payload.files?.[0].name).toBe(`optimized-${seq}.jpg`);
+    expect(payload.files?.[0].type).toBe("image/jpeg");
+    expect(payload.files?.[0].size).toBe(new Blob(["selected photo bytes"]).size);
+  });
   it("shares the selected photo file without caption or card URL, including on desktops", async () => {
     const imageUrl = photo();
     expect((await shareSingleImage({ imageUrl, text: "Caption", url: "https://tagex.app/c/owner" })).ok).toBe(true);

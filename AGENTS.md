@@ -46,3 +46,4 @@
 - Track free-week email delivery in free_access_email_log (written by send-free-access-emails, updated only by the Svix-verified resend-email-events webhook), so super admins see real delivery without broad Resend API keys.
 
 - Share selected gallery photos through file-only Web Share payloads; prepare before the final tap and retain selections in retry/download dialogs, never substitute a card URL. Share hosted videos through videoUtils provider links because embedded players do not expose attachable files.
+- Match shared photo filename extensions to fetched MIME types, because optimized uploads can keep a differently formatted storage URL.

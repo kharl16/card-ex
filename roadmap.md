@@ -72,3 +72,9 @@
 - [x] Verify existing Resend domain records and hourly trial sender; both reminder and expiration tests accepted for kharl16@yahoo.com on Dec 6. Delivery lookup is unavailable with the current key; inbox receipt needs user confirmation.
 
 - [x] Fix Actual Card selected-photo sharing and preserve multi-photo selections; 30 focused tests pass. Real public photo bytes, fresh-tap retry, and selected-video URLs verified on phone/laptop with the native share handoff captured; actual Messenger recipient delivery requires a real-device check after publishing.
+- [x] Check published photo/video share handoff on phone/laptop sizes: photo payload contains only real image bytes, video shares its YouTube link. Fix JPEG/PNG filename mismatch; 17 focused tests pass and updated card verified. Publish required for the filename correction.
+- [ ] Confirm actual Messenger recipient receipt; waiting on the user's phone screenshot, since native Messenger is unavailable in this browser.
+- [x] Verify tagex.app trial sender and hourly schedule; Dec 9 reminder and expiration tests accepted for kharl16@yahoo.com and recorded as sent in the delivery log.
+- [ ] Confirm Resend webhook configuration and real inbox delivery; waiting on a settings screenshot or actual webhook event, since the existing send-only key cannot inspect settings/delivery.
+- [x] Review Search Console and current search foundations; homepage indexed, 1 click / 27 impressions for Nov 8–Dec 5, all 9 foundation checks pass; recommendations presented for professional discovery.
+- [ ] Apply selected professional-discovery improvements; waiting on the user's choice of clearer search wording and/or published-card sitemap entries.

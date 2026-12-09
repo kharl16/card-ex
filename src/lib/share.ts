@@ -66,7 +66,9 @@ export function prepareImageForShare(imageUrl: string): Promise<File | null> {
   const request = (async () => {
     const blob = await fetchImageAsBlob(imageUrl);
     if (!blob || !blob.type.startsWith("image/")) return null;
-    const filename = getFilenameFromUrl(imageUrl);
+    // Optimized storage may retain a .png URL while serving JPEG bytes.
+    // Match the attachment extension to its real MIME type for share targets.
+    const filename = getImageShareFilename(imageUrl, blob.type);
     const file = new File([blob], filename, { type: blob.type });
     while (preparedImages.size >= 10) {
       const oldest = preparedImages.keys().next().value;
@@ -121,6 +123,18 @@ function getFilenameFromUrl(url: string, fallback = "image"): string {
     // ignore
   }
   return `${fallback}.jpg`;
+}
+
+function getImageShareFilename(url: string, mime: string): string {
+  const filename = getFilenameFromUrl(url);
+  const extension = ({
+    "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
+    "image/gif": "gif", "image/avif": "avif", "image/heic": "heic",
+    "image/heif": "heif", "image/svg+xml": "svg",
+  } as Record<string, string>)[mime.toLowerCase().split(";")[0].trim()];
+  if (!extension) return filename;
+  if (extension === "jpg" && /\.jpe?g$/i.test(filename)) return filename;
+  return `${filename.replace(/\.[^.]+$/, "")}.${extension}`;
 }
 
 /**
