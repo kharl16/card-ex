@@ -24,8 +24,8 @@ const Index = () => {
   }, [navigate]);
   return <div className="flex h-screen flex-col overflow-hidden bg-gradient-to-br from-background via-background to-primary/5">
       <SEO
-        title="Card-Ex — Your Digital Business Card, Elevated"
-        description="Create stunning, shareable digital business cards in minutes. Track engagement, manage contacts, and showcase your brand on one smart platform."
+        title="Card-Ex by Tagex.app — Digital Business Cards"
+        description="Create and share digital business cards for professionals. Showcase your expertise, share contacts with a QR code, and track engagement with Card-Ex by Tagex.app."
         path="/"
       />
       <header className="shrink-0 border-b border-border/50 bg-card/30 backdrop-blur">

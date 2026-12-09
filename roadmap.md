@@ -77,4 +77,4 @@
 - [x] Verify tagex.app trial sender and hourly schedule; Dec 9 reminder and expiration tests accepted for kharl16@yahoo.com and recorded as sent in the delivery log.
 - [ ] Confirm Resend webhook configuration and real inbox delivery; waiting on a settings screenshot or actual webhook event, since the existing send-only key cannot inspect settings/delivery.
 - [x] Review Search Console and current search foundations; homepage indexed, 1 click / 27 impressions for Nov 8–Dec 5, all 9 foundation checks pass; recommendations presented for professional discovery.
-- [ ] Apply selected professional-discovery improvements; waiting on the user's choice of clearer search wording and/or published-card sitemap entries.
+- [x] Apply approved clearer homepage search wording for digital business cards; static and rendered search/social descriptions verified, duplicate route-overridden head tags removed. Sitemap unchanged. New wording reaches tagex.app on the next publish.

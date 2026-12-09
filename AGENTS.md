@@ -47,3 +47,4 @@
 
 - Share selected gallery photos through file-only Web Share payloads; prepare before the final tap and retain selections in retry/download dialogs, never substitute a card URL. Share hosted videos through videoUtils provider links because embedded players do not expose attachable files.
 - Match shared photo filename extensions to fetched MIME types, because optimized uploads can keep a differently formatted storage URL.
+- Mark route-overridden static head tags with data-rh="true" so Helmet replaces fallback metadata instead of duplicating it.
