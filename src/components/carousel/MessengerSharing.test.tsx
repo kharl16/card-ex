@@ -25,7 +25,50 @@ afterEach(() => {
 });
 
 describe("Messenger sharing", () => {
-  it("sends only the selected photos as file attachments, without a caption or card link", async () => {
+  it("sends the selected photo's own link so Messenger shows the picture", async () => {
+    render(
+      <ShareModal
+        open
+        onOpenChange={vi.fn()}
+        imageUrls={["https://media.example/selected-a.jpg"]}
+        publicCardUrl="https://tagex.app/c/owner"
+        title="Caption that must not replace the photo"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Messenger" }));
+
+    await waitFor(() => expect(nativeShare).toHaveBeenCalledTimes(1));
+    expect(nativeShare.mock.calls[0][0]).toEqual({ url: "https://media.example/selected-a.jpg" });
+  });
+
+  it("sends every selected photo's link, never the card link", async () => {
+    const selectedPhotos = [
+      "https://media.example/selected-a.jpg",
+      "https://media.example/selected-b.jpg",
+    ];
+
+    render(
+      <ShareModal
+        open
+        onOpenChange={vi.fn()}
+        imageUrls={selectedPhotos}
+        publicCardUrl="https://tagex.app/c/owner"
+        title="Caption that must not replace the photos"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Messenger" }));
+
+    await waitFor(() => expect(nativeShare).toHaveBeenCalledTimes(1));
+    const payload = nativeShare.mock.calls[0][0] as ShareData;
+    expect(payload.url).toBe("https://media.example/selected-a.jpg");
+    expect(payload.text).toBe(selectedPhotos.join("\n"));
+    expect(JSON.stringify(payload)).not.toContain("tagex.app");
+    expect(payload).not.toHaveProperty("files");
+  });
+
+  it("still sends file attachments through the Share photos button", async () => {
     const selectedPhotos = [
       "https://media.example/selected-a.jpg",
       "https://media.example/selected-b.jpg",
@@ -41,9 +84,9 @@ describe("Messenger sharing", () => {
       />,
     );
 
-    const messengerButton = screen.getByRole("button", { name: "Messenger" });
-    await waitFor(() => expect(messengerButton).toBeEnabled());
-    fireEvent.click(messengerButton);
+    const sharePhotosButton = screen.getByRole("button", { name: "Share photos" });
+    await waitFor(() => expect(sharePhotosButton).toBeEnabled());
+    fireEvent.click(sharePhotosButton);
 
     await waitFor(() => expect(nativeShare).toHaveBeenCalledTimes(1));
     const payload = nativeShare.mock.calls[0][0] as ShareData;

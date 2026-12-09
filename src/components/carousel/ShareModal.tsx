@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Download, Link, Loader2, Mail, Share2 } from "lucide-react";
 import { SiMessenger, SiFacebook, SiWhatsapp, SiTelegram, SiX, SiViber } from "react-icons/si";
 import { toast } from "sonner";
-import { canShareFiles, prepareImageForShare, sharePreparedImages, downloadSingleImage, downloadAllAsZip } from "@/lib/share";
+import { canShareFiles, prepareImageForShare, sharePreparedImages, sharePhotoLinks, downloadSingleImage, downloadAllAsZip } from "@/lib/share";
 
 interface ShareModalProps {
   open: boolean;
@@ -51,6 +51,14 @@ export default function ShareModal({ open, onOpenChange, imageUrls, title, thumb
       toast.error("This browser couldn't attach the photos. Download them and attach them in Messenger.");
     }
   };
+  // Messenger's Android app rejects web-shared photo files, so this sends the photo's link.
+  const shareViaMessenger = async () => {
+    setBusy(true);
+    const result = await sharePhotoLinks(imageUrls);
+    setBusy(false);
+    if (result.ok) onOpenChange(false);
+    else if (result.reason !== "cancelled") toast.error("This browser couldn't share the photo link. Copy it and paste it in Messenger.");
+  };
   const download = async () => {
     setBusy(true);
     const result = multiple
@@ -94,7 +102,7 @@ export default function ShareModal({ open, onOpenChange, imageUrls, title, thumb
         {canShareFiles() && (
           <div className="grid grid-cols-2 gap-3">
             <Button onClick={share} disabled={!files.length || preparing || busy} className="min-h-11 gap-2"><Share2 className="h-4 w-4" />Share photos</Button>
-            <Button variant="outline" onClick={share} disabled={!files.length || preparing || busy} className="min-h-11 gap-2"><SiMessenger className="h-4 w-4" />Messenger</Button>
+            <Button variant="outline" onClick={shareViaMessenger} disabled={busy || !imageUrls.length} className="min-h-11 gap-2"><SiMessenger className="h-4 w-4" />Messenger</Button>
           </div>
         )}
         <Button variant="outline" onClick={download} disabled={busy || !imageUrls.length} className="min-h-11 gap-2"><Download className="h-4 w-4" />{multiple ? "Download photos (ZIP)" : "Download photo"}</Button>

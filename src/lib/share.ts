@@ -180,6 +180,33 @@ export async function shareAllImages(opts: ShareAllOptions): Promise<ShareResult
   };
 }
 
+/**
+ * Messenger's Android app rejects photo files shared straight from a web page, so its
+ * button sends the selected photo's own public link instead and Messenger renders the
+ * picture from that link. The card URL is never substituted for the photo's link.
+ */
+export async function sharePhotoLinks(imageUrls: string[]): Promise<ShareResult> {
+  const urls = imageUrls.filter(Boolean);
+  if (!urls.length) return { ok: false, reason: "no_images" };
+  const data: ShareData = urls.length === 1 ? { url: urls[0] } : { text: urls.join("\n"), url: urls[0] };
+  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    try {
+      await navigator.share(data);
+      return { ok: true };
+    } catch (error) {
+      if (typeof error === "object" && error !== null && "name" in error && error.name === "AbortError") return { ok: false, reason: "cancelled" };
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(urls.join("\n"));
+    toast({ title: "Photo link copied", description: "The selected photo's link is ready to paste." });
+    return { ok: true, reason: "copied" };
+  } catch {
+    toast({ title: "Couldn't share this photo", description: "Please try again.", variant: "destructive" });
+    return { ok: false, reason: "share_failed" };
+  }
+}
+
 /** Hosted videos share their own public provider URL, never the surrounding card. */
 export async function shareSelectedVideo(video: VideoItem): Promise<ShareResult> {
   const url = getShareUrl(video.url);

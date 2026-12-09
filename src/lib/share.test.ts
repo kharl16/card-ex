@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { prepareImageForShare, shareSingleImage, shareAllImages, sharePreparedImages, shareSelectedVideo } from "./share";
+import { prepareImageForShare, shareSingleImage, shareAllImages, sharePreparedImages, sharePhotoLinks, shareSelectedVideo } from "./share";
 vi.mock("@/hooks/use-toast", () => ({ toast: vi.fn() }));
 const share = vi.fn();
 const canShare = vi.fn();
@@ -77,6 +77,19 @@ describe("selected-media sharing", () => {
     const result = await shareAllImages({ imageUrls: urls, carouselKind: "products" });
     expect(result.modalData?.imageUrls).toEqual(urls);
     expect(share).not.toHaveBeenCalled();
+  });
+  it("shares the selected photo's own link for Messenger, never the card link", async () => {
+    const imageUrl = photo();
+    expect((await sharePhotoLinks([imageUrl, ""])).ok).toBe(true);
+    expect(share).toHaveBeenCalledWith({ url: imageUrl });
+  });
+  it("copies every selected photo's link when native sharing fails", async () => {
+    const urls = [photo(), photo()];
+    share.mockRejectedValue(new Error("Sharing unavailable"));
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { share, clipboard: { writeText } });
+    expect((await sharePhotoLinks(urls)).reason).toBe("copied");
+    expect(writeText).toHaveBeenCalledWith(urls.join("\n"));
   });
   it.each([
     ["youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://youtu.be/dQw4w9WgXcQ"],

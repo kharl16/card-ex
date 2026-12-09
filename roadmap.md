@@ -74,7 +74,8 @@
 - [x] Fix Actual Card selected-photo sharing and preserve multi-photo selections; 30 focused tests pass. Real public photo bytes, fresh-tap retry, and selected-video URLs verified on phone/laptop with the native share handoff captured; actual Messenger recipient delivery requires a real-device check after publishing.
 - [x] Check published photo/video share handoff on phone/laptop sizes: photo payload contains only real image bytes, video shares its YouTube link. Fix JPEG/PNG filename mismatch; 17 focused tests pass and updated card verified. Publish required for the filename correction.
 - [x] Confirm hosted-video Messenger receipt: user reports videos send successfully; leave video sharing unchanged.
-- [ ] Verify Messenger photo receipt after publishing the prepared filename correction. Dec 9 screenshot shows a generic native Messenger error; live handoff still has PNG filenames for JPEG bytes, so the correction is not deployed. Screenshot alone does not establish the error's cause.
+- [x] Messenger photo sharing: user chose to send the photo's own link, since Android Messenger rejects photo files shared from a web page; the share dialog's Messenger button now sends that link (phone/laptop handoff verified, 22 tests pass). Video sharing unchanged.
+- [ ] Confirm Messenger now shows the photo from its link on the user's phone after publishing; waiting on a real-device check.
 - [x] Verify tagex.app trial sender and hourly schedule; Dec 9 reminder and expiration tests accepted for kharl16@yahoo.com and recorded as sent in the delivery log.
 - [ ] Confirm Resend webhook configuration and real inbox delivery; waiting on a settings screenshot or actual webhook event, since the existing send-only key cannot inspect settings/delivery.
 - [x] Review Search Console and current search foundations; homepage indexed, 1 click / 27 impressions for Nov 8–Dec 5, all 9 foundation checks pass; recommendations presented for professional discovery.
