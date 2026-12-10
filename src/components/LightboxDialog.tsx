@@ -4,7 +4,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Download, Share2, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
 import { CloseButton3D } from "@/components/ui/close-button-3d";
-import { shareSingleImage, prepareImageForShare, canShareFiles, downloadSingleImage } from "@/lib/share";
+import { prepareImageForShare, canShareFiles, downloadSingleImage } from "@/lib/share";
 import ShareModal from "@/components/carousel/ShareModal";
 import type { LightboxImage } from "@/hooks/useLightbox";
 import { getRenderUrl } from "@/lib/images";
@@ -143,16 +143,10 @@ export default function LightboxDialog({
     onDownload();
   }, [currentImage, onDownload]);
 
-  const handleShare = useCallback(async () => {
+  const handleShare = useCallback(() => {
     if (!currentImage?.url) return;
-    const result = await shareSingleImage({
-      imageUrl: currentImage.url,
-      title: currentImage.alt || "Check out this image!",
-      text: currentImage.shareText || "Check out this image from Card-Ex",
-      url: shareUrl,
-    });
-    if (result.showModal) setShareModalOpen(true);
-  }, [currentImage, shareUrl]);
+    setShareModalOpen(true);
+  }, [currentImage]);
 
   const resetPan = useCallback(() => setPanOffset({ x: 0, y: 0 }), []);
   const handleResetZoom = useCallback(() => {
@@ -318,6 +312,10 @@ export default function LightboxDialog({
         <DialogContent
           data-card-lightbox
           hideClose
+          onPointerDownOutside={(event) => { if (shareModalOpen) event.preventDefault(); }}
+          onInteractOutside={(event) => { if (shareModalOpen) event.preventDefault(); }}
+          onFocusOutside={(event) => { if (shareModalOpen) event.preventDefault(); }}
+          onEscapeKeyDown={(event) => { if (shareModalOpen) event.preventDefault(); }}
           className={
             fullScreen
               ? "max-w-none w-screen h-[100dvh] p-0 gap-0 bg-black border-0 rounded-none translate-x-0 translate-y-0 left-0 top-0 sm:rounded-none"

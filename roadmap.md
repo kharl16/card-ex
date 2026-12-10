@@ -75,7 +75,8 @@
 - [x] Check published photo/video share handoff on phone/laptop sizes: photo payload contains only real image bytes, video shares its YouTube link. Fix JPEG/PNG filename mismatch; 17 focused tests pass and updated card verified. Publish required for the filename correction.
 - [x] Confirm hosted-video Messenger receipt: user reports videos send successfully; leave video sharing unchanged.
 - [x] Messenger photo sharing: user chose to send the photo's own link, since Android Messenger rejects photo files shared from a web page; the share dialog's Messenger button now sends that link (phone/laptop handoff verified, 22 tests pass). Video sharing unchanged.
-- [ ] Confirm Messenger now shows the photo from its link on the user's phone after publishing; waiting on a real-device check.
+- [x] Open Card-Ex Share dialog first for all photo shares (Option 1): Messenger sends the photo's direct link, Save & Open Messenger downloads and opens Messenger, and Share to Other Apps sends real file attachments (27 tests pass; phone/laptop preview verified). Video sharing unchanged.
+- [ ] Confirm Messenger photo sharing works on the user's phone after publishing; waiting on a real-device check.
 - [x] Verify tagex.app trial sender and hourly schedule; Dec 9 reminder and expiration tests accepted for kharl16@yahoo.com and recorded as sent in the delivery log.
 - [ ] Confirm Resend webhook configuration and real inbox delivery; waiting on a settings screenshot or actual webhook event, since the existing send-only key cannot inspect settings/delivery.
 - [x] Review Search Console and current search foundations; homepage indexed, 1 click / 27 impressions for Nov 8–Dec 5, all 9 foundation checks pass; recommendations presented for professional discovery.

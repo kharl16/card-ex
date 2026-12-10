@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Download, Link, Loader2, Mail, Share2 } from "lucide-react";
 import { SiMessenger, SiFacebook, SiWhatsapp, SiTelegram, SiX, SiViber } from "react-icons/si";
 import { toast } from "sonner";
-import { canShareFiles, prepareImageForShare, sharePreparedImages, sharePhotoLinks, downloadSingleImage, downloadAllAsZip } from "@/lib/share";
+import { canShareFiles, prepareImageForShare, sharePreparedImages, sharePhotoLinks, saveAndOpenMessenger, downloadSingleImage, downloadAllAsZip } from "@/lib/share";
 
 interface ShareModalProps {
   open: boolean;
@@ -14,9 +14,10 @@ interface ShareModalProps {
   title: string;
   text?: string;
   thumbnailUrl?: string;
+  onShareSuccess?: () => void;
 }
 
-export default function ShareModal({ open, onOpenChange, imageUrls, title, thumbnailUrl }: ShareModalProps) {
+export default function ShareModal({ open, onOpenChange, imageUrls, title, thumbnailUrl, onShareSuccess }: ShareModalProps) {
   const [files, setFiles] = useState<File[]>([]);
   const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -46,8 +47,10 @@ export default function ShareModal({ open, onOpenChange, imageUrls, title, thumb
     // Files are ready before this tap, preserving the browser's share permission.
     const result = await sharePreparedImages(files);
     setBusy(false);
-    if (result.ok) onOpenChange(false);
-    else if (result.reason !== "cancelled") {
+    if (result.ok) {
+      onShareSuccess?.();
+      onOpenChange(false);
+    } else if (result.reason !== "cancelled") {
       toast.error("This browser couldn't attach the photos. Download them and attach them in Messenger.");
     }
   };
@@ -56,8 +59,20 @@ export default function ShareModal({ open, onOpenChange, imageUrls, title, thumb
     setBusy(true);
     const result = await sharePhotoLinks(imageUrls);
     setBusy(false);
-    if (result.ok) onOpenChange(false);
-    else if (result.reason !== "cancelled") toast.error("This browser couldn't share the photo link. Copy it and paste it in Messenger.");
+    if (result.ok) {
+      onShareSuccess?.();
+      onOpenChange(false);
+    } else if (result.reason !== "cancelled") toast.error("This browser couldn't share the photo link. Copy it and paste it in Messenger.");
+  };
+  const handleSaveAndOpenMessenger = async () => {
+    setBusy(true);
+    const result = await saveAndOpenMessenger(imageUrls, files);
+    setBusy(false);
+    if (result.ok) {
+      toast.success(multiple ? "Photos saved. Opening Messenger — attach them from your files." : "Photo saved to your gallery. Opening Messenger — tap the gallery icon to attach it.");
+      onShareSuccess?.();
+      onOpenChange(false);
+    }
   };
   const download = async () => {
     setBusy(true);
@@ -87,7 +102,7 @@ export default function ShareModal({ open, onOpenChange, imageUrls, title, thumb
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent aria-describedby={undefined} className="max-h-[90dvh] w-[calc(100vw-2rem)] overflow-y-auto rounded-xl !animate-none sm:max-w-md">
         <DialogHeader><DialogTitle>Share {multiple ? `${imageUrls.length} photos` : "photo"}</DialogTitle></DialogHeader>
         {(imageUrls[0] || thumbnailUrl) && (
           <div className="flex justify-center">
@@ -99,12 +114,19 @@ export default function ShareModal({ open, onOpenChange, imageUrls, title, thumb
         )}
         {preparing && <p role="status" className="flex items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Preparing photos…</p>}
         {failed && <Button variant="outline" onClick={() => setRetry((value) => value + 1)}>Retry preparing photos</Button>}
-        {canShareFiles() && (
-          <div className="grid grid-cols-2 gap-3">
-            <Button onClick={share} disabled={!files.length || preparing || busy} className="min-h-11 gap-2"><Share2 className="h-4 w-4" />Share photos</Button>
-            <Button variant="outline" onClick={shareViaMessenger} disabled={busy || !imageUrls.length} className="min-h-11 gap-2"><SiMessenger className="h-4 w-4" />Messenger</Button>
-          </div>
-        )}
+        <div className="grid gap-2.5">
+          <Button onClick={shareViaMessenger} disabled={busy || !imageUrls.length} className="min-h-11 gap-2">
+            <SiMessenger className="h-4 w-4 shrink-0" />Messenger
+          </Button>
+          <Button variant="outline" onClick={handleSaveAndOpenMessenger} disabled={busy || !imageUrls.length} className="min-h-11 gap-2">
+            <Download className="h-4 w-4 shrink-0" />Save &amp; Open Messenger
+          </Button>
+          {canShareFiles() && (
+            <Button variant="outline" onClick={share} disabled={!files.length || preparing || busy} className="min-h-11 gap-2">
+              <Share2 className="h-4 w-4 shrink-0" />Share to Other Apps
+            </Button>
+          )}
+        </div>
         <Button variant="outline" onClick={download} disabled={busy || !imageUrls.length} className="min-h-11 gap-2"><Download className="h-4 w-4" />{multiple ? "Download photos (ZIP)" : "Download photo"}</Button>
         <Button variant="ghost" onClick={copyLinks} disabled={!imageUrls.length} className="min-h-11 gap-2"><Link className="h-4 w-4" />{multiple ? "Copy selected photo links" : "Copy photo link"}</Button>
         <div className="grid grid-cols-3 gap-2">

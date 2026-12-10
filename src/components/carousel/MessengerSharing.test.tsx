@@ -68,7 +68,7 @@ describe("Messenger sharing", () => {
     expect(payload).not.toHaveProperty("files");
   });
 
-  it("still sends file attachments through the Share photos button", async () => {
+  it("still sends file attachments through the Share to Other Apps button", async () => {
     const selectedPhotos = [
       "https://media.example/selected-a.jpg",
       "https://media.example/selected-b.jpg",
@@ -84,7 +84,7 @@ describe("Messenger sharing", () => {
       />,
     );
 
-    const sharePhotosButton = screen.getByRole("button", { name: "Share photos" });
+    const sharePhotosButton = screen.getByRole("button", { name: "Share to Other Apps" });
     await waitFor(() => expect(sharePhotosButton).toBeEnabled());
     fireEvent.click(sharePhotosButton);
 
@@ -97,6 +97,34 @@ describe("Messenger sharing", () => {
       "selected-b.jpg",
     ]);
     expect(canShare).toHaveBeenCalledWith(payload);
+  });
+
+  it("downloads the photo and opens Messenger when tapping Save & Open Messenger", async () => {
+    const createObjectURL = vi.fn(() => "blob:selected-a");
+    const revokeObjectURL = vi.fn();
+    const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL }));
+
+    render(
+      <ShareModal
+        open
+        onOpenChange={vi.fn()}
+        imageUrls={["https://media.example/selected-a.jpg"]}
+        publicCardUrl="https://tagex.app/c/owner"
+        title="Selected photo"
+      />,
+    );
+
+    const shareOtherButton = screen.getByRole("button", { name: "Share to Other Apps" });
+    await waitFor(() => expect(shareOtherButton).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Save & Open Messenger" }));
+
+    await waitFor(() => expect(openSpy).toHaveBeenCalledWith("https://m.me/", "_blank", "noopener,noreferrer"));
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(nativeShare).not.toHaveBeenCalled();
+    openSpy.mockRestore();
+    clickSpy.mockRestore();
   });
 
   it("shares a hosted video's own provider link, without the caption or card link", async () => {

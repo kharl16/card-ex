@@ -1,7 +1,7 @@
 import React, { useCallback, useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Share2, Download } from "lucide-react";
-import { shareAllImages, downloadAllAsZip, type CarouselKind } from "@/lib/share";
+import { downloadAllAsZip, type CarouselKind } from "@/lib/share";
 import ShareModal from "@/components/carousel/ShareModal";
 import ImageSelectionDialog from "@/components/carousel/ImageSelectionDialog";
 
@@ -51,36 +51,18 @@ export default function CarouselShareHeader({
     [imageUrls, kindLabel]
   );
 
-  // Actually perform the share with selected images
-  const doShare = useCallback(async (urlsToShare: string[]) => {
-    if (urlsToShare.length === 0) return;
-
-    const result = await shareAllImages({
-      imageUrls: urlsToShare,
-      carouselKind,
-      title: `${displayTitle} from Card-Ex`,
-      text: `Check out these ${urlsToShare.length} ${kindLabel.toLowerCase()} images!`,
-      url: shareUrl,
-    });
-
-    if (result.ok) {
-      onShareEvent?.("share_all");
-    } else if (result.showModal) {
-      setSelectedShareUrls(urlsToShare);
-      setShareModalOpen(true);
-    }
-  }, [carouselKind, displayTitle, kindLabel, shareUrl, onShareEvent]);
-
   // Handle share button click - show selection dialog
   const handleShareAll = useCallback(async () => {
     if (!shareAllEnabled || imageUrls.length === 0) return;
     setImageSelectionOpen(true);
   }, [imageUrls.length, shareAllEnabled]);
 
-  // Callback when user confirms image selection for sharing
+  // Open Card-Ex ShareModal first so Messenger avoids Android's broken file-share pipeline
   const handleImageSelectionConfirm = useCallback((selectedUrls: string[]) => {
-    doShare(selectedUrls);
-  }, [doShare]);
+    if (selectedUrls.length === 0) return;
+    setSelectedShareUrls(selectedUrls);
+    setShareModalOpen(true);
+  }, []);
 
   // Handle download button click - show selection dialog (unlimited)
   const handleDownloadAll = useCallback(() => {
@@ -167,6 +149,7 @@ export default function CarouselShareHeader({
         publicCardUrl={shareUrl || ""}
         title={`${displayTitle} from Card-Ex`}
         text={`Check out these ${selectedShareUrls.length} ${kindLabel.toLowerCase()} images!`}
+        onShareSuccess={() => onShareEvent?.("share_all")}
       />
     </>
   );

@@ -45,6 +45,6 @@
 - Stage layout-photo selections in same-tab, owner-keyed memory through sign-in interruptions; show uploader milestones and await confirmed scene saves in TemplatePreviewDialog, so previews never mutate saved layouts or falsely report success.
 - Track free-week email delivery in free_access_email_log (written by send-free-access-emails, updated only by the Svix-verified resend-email-events webhook), so super admins see real delivery without broad Resend API keys.
 
-- Share selected gallery photos as file-only Web Share payloads prepared before the final tap, never substituting a card URL; the Messenger button sends the photo's own link because Android Messenger rejects web-shared files. Hosted videos share videoUtils provider links.
+- Open ShareModal first for gallery photo shares (never launching Android's system sheet directly): Messenger sends the photo's own link, Save & Open Messenger downloads and opens Messenger, and Share to Other Apps sends file-only Web Share payloads prepared before the tap. Hosted videos share videoUtils provider links.
 - Match shared photo filename extensions to fetched MIME types, because optimized uploads can keep a differently formatted storage URL.
 - Mark route-overridden static head tags with data-rh="true" so Helmet replaces fallback metadata instead of duplicating it.

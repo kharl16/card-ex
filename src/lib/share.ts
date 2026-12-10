@@ -231,6 +231,17 @@ export async function shareSelectedVideo(video: VideoItem): Promise<ShareResult>
 /**
  * Download all images as a ZIP file
  */
+function triggerBlobDownload(blob: Blob, filename: string): void {
+  const blobUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = blobUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(blobUrl);
+}
+
 export async function downloadAllAsZip(opts: {
   imageUrls: string[];
   carouselKind: CarouselKind;
@@ -266,14 +277,7 @@ export async function downloadAllAsZip(opts: {
     const zipFilename = `cardex-${carouselKind}.zip`;
 
     // Trigger download
-    const blobUrl = URL.createObjectURL(zipBlob);
-    const link = document.createElement("a");
-    link.href = blobUrl;
-    link.download = zipFilename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(blobUrl);
+    triggerBlobDownload(zipBlob, zipFilename);
 
     toast({
       title: "Download started!",
@@ -302,15 +306,8 @@ export async function downloadSingleImage(imageUrl: string, filename?: string): 
       throw new Error("Failed to fetch image");
     }
 
-    const downloadFilename = filename || getFilenameFromUrl(imageUrl);
-    const blobUrl = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = blobUrl;
-    link.download = downloadFilename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(blobUrl);
+    const downloadFilename = filename || (blob.type.startsWith("image/") ? getImageShareFilename(imageUrl, blob.type) : getFilenameFromUrl(imageUrl));
+    triggerBlobDownload(blob, downloadFilename);
 
     return { ok: true };
   } catch (error) {
@@ -322,4 +319,26 @@ export async function downloadSingleImage(imageUrl: string, filename?: string): 
     });
     return { ok: false, reason: "download_failed" };
   }
+}
+
+/**
+ * Save selected photo(s) to the device and open Messenger so the user can attach from their gallery.
+ * Uses an already-prepared file synchronously when available to preserve the tap gesture for window.open.
+ */
+export async function saveAndOpenMessenger(imageUrls: string[], preparedFiles?: File[]): Promise<ShareResult> {
+  const urls = imageUrls.filter(Boolean);
+  if (!urls.length) return { ok: false, reason: "no_images" };
+  if (urls.length === 1) {
+    if (preparedFiles && preparedFiles.length === 1) {
+      triggerBlobDownload(preparedFiles[0], preparedFiles[0].name);
+    } else {
+      const downloadResult = await downloadSingleImage(urls[0]);
+      if (!downloadResult.ok) return downloadResult;
+    }
+  } else {
+    const downloadResult = await downloadAllAsZip({ imageUrls: urls, carouselKind: "brochure" });
+    if (!downloadResult.ok) return downloadResult;
+  }
+  window.open("https://m.me/", "_blank", "noopener,noreferrer");
+  return { ok: true };
 }

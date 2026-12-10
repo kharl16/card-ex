@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { prepareImageForShare, shareSingleImage, shareAllImages, sharePreparedImages, sharePhotoLinks, shareSelectedVideo } from "./share";
+import { prepareImageForShare, shareSingleImage, shareAllImages, sharePreparedImages, sharePhotoLinks, saveAndOpenMessenger, shareSelectedVideo } from "./share";
 vi.mock("@/hooks/use-toast", () => ({ toast: vi.fn() }));
 const share = vi.fn();
 const canShare = vi.fn();
@@ -90,6 +90,21 @@ describe("selected-media sharing", () => {
     vi.stubGlobal("navigator", { share, clipboard: { writeText } });
     expect((await sharePhotoLinks(urls)).reason).toBe("copied");
     expect(writeText).toHaveBeenCalledWith(urls.join("\n"));
+  });
+  it("downloads the prepared photo and opens Messenger in one tap", async () => {
+    const imageUrl = photo();
+    const file = new File(["photo bytes"], "selected-photo.jpg", { type: "image/jpeg" });
+    const createObjectURL = vi.fn(() => "blob:selected-photo");
+    const revokeObjectURL = vi.fn();
+    const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL }));
+    expect((await saveAndOpenMessenger([imageUrl], [file])).ok).toBe(true);
+    expect(createObjectURL).toHaveBeenCalledWith(file);
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(openSpy).toHaveBeenCalledWith("https://m.me/", "_blank", "noopener,noreferrer");
+    openSpy.mockRestore();
+    clickSpy.mockRestore();
   });
   it.each([
     ["youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://youtu.be/dQw4w9WgXcQ"],
