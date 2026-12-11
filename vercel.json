@@ -1,10 +1,6 @@
 {
   "rewrites": [
     {
-      "source": "/storage/:path*",
-      "destination": "https://lorowpouhpjjxembvwyi.supabase.co/storage/v1/object/public/:path*"
-    },
-    {
       "source": "/c/:code",
       "has": [
         {

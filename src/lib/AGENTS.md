@@ -1,3 +1,3 @@
 # Photo sharing
 
-- Resolve public photo links through photoShareUrl and verify non-redirecting image responses before enabling link actions; Lovable hosting does not apply vercel.json, so the external proxy must be configured at a proxy-capable hosting layer.
+- Photo shares use the existing ShareModal download and prepared-file paths only; omit photo URL actions and proxy checks so Lovable-hosted galleries cannot expose storage links through sharing. Keep hosted-video links unchanged.

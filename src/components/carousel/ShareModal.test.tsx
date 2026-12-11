@@ -2,12 +2,11 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ShareModal from "./ShareModal";
 import CarouselShareHeader from "./CarouselShareHeader";
-import { sharePreparedImages, sharePhotoLinks, saveAndOpenMessenger, prepareImageForShare, canShareFiles } from "@/lib/share";
+import { sharePreparedImages, saveAndOpenMessenger, prepareImageForShare, canShareFiles } from "@/lib/share";
 vi.mock("@/lib/share", () => ({
   canShareFiles: vi.fn(() => true),
   prepareImageForShare: vi.fn(),
   sharePreparedImages: vi.fn(),
-  sharePhotoLinks: vi.fn(),
   saveAndOpenMessenger: vi.fn(),
   downloadSingleImage: vi.fn(),
   downloadAllAsZip: vi.fn(),
@@ -19,7 +18,6 @@ beforeEach(() => {
   vi.mocked(canShareFiles).mockReturnValue(true);
   vi.mocked(prepareImageForShare).mockImplementation(async (url) => files[urls.indexOf(url)] || null);
   vi.mocked(sharePreparedImages).mockResolvedValue({ ok: true });
-  vi.mocked(sharePhotoLinks).mockResolvedValue({ ok: true });
   vi.mocked(saveAndOpenMessenger).mockResolvedValue({ ok: true });
 });
 afterEach(() => { vi.clearAllMocks(); vi.unstubAllGlobals(); });
@@ -28,18 +26,10 @@ describe("selected-photo fallback", () => {
     render(<CarouselShareHeader carouselKind="products" imageUrls={urls} shareUrl="https://tagex.app/c/owner" cardSlug="owner" />);
     fireEvent.click(screen.getByRole("button", { name: "Share images" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm selected photo" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Messenger" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Share to Other Apps" })).toBeEnabled());
     expect(sharePreparedImages).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Messenger" }));
-    await waitFor(() => expect(sharePhotoLinks).toHaveBeenCalledWith([urls[1]]));
-  });
-  it("sends the selected photo links from the Messenger tap and closes only after success", async () => {
-    const onOpenChange = vi.fn();
-    render(<ShareModal open onOpenChange={onOpenChange} imageUrls={urls} publicCardUrl="https://tagex.app/c/owner" title="Caption" />);
-    fireEvent.click(screen.getByRole("button", { name: "Messenger" }));
-    await waitFor(() => expect(sharePhotoLinks).toHaveBeenCalledWith(urls));
-    expect(sharePreparedImages).not.toHaveBeenCalled();
-    expect(onOpenChange).toHaveBeenCalledWith(false);
+    fireEvent.click(screen.getByRole("button", { name: "Share to Other Apps" }));
+    await waitFor(() => expect(sharePreparedImages).toHaveBeenCalledWith([files[1]]));
   });
   it("saves the selected photo(s) and opens Messenger in one tap", async () => {
     const onOpenChange = vi.fn();
@@ -55,16 +45,18 @@ describe("selected-photo fallback", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Share to Other Apps" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Share to Other Apps" }));
     await waitFor(() => expect(sharePreparedImages).toHaveBeenCalledWith(files));
-    expect(sharePhotoLinks).not.toHaveBeenCalled();
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
-  it("copies only selected photo links on unsupported browsers, never the surrounding card", async () => {
+  it("downloads selected photos without copying links when file sharing is unsupported", async () => {
     vi.mocked(canShareFiles).mockReturnValue(false);
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn();
     vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const { downloadAllAsZip } = await import("@/lib/share");
+    vi.mocked(downloadAllAsZip).mockResolvedValue({ ok: true });
     render(<ShareModal open onOpenChange={vi.fn()} imageUrls={urls} publicCardUrl="https://tagex.app/c/owner" title="Caption" />);
-    fireEvent.click(screen.getByRole("button", { name: "Copy selected photo links" }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith(urls.join("\n")));
+    fireEvent.click(screen.getByRole("button", { name: "Download photos (ZIP)" }));
+    await waitFor(() => expect(downloadAllAsZip).toHaveBeenCalledWith({ imageUrls: urls, carouselKind: "brochure" }));
+    expect(writeText).not.toHaveBeenCalled();
     expect(sharePreparedImages).not.toHaveBeenCalled();
   });
 });

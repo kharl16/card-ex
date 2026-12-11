@@ -82,4 +82,4 @@
 - [x] Review Search Console and current search foundations; homepage indexed, 1 click / 27 impressions for Nov 8–Dec 5, all 9 foundation checks pass; recommendations presented for professional discovery.
 - [x] Apply approved clearer homepage search wording for digital business cards; static and rendered search/social descriptions verified, duplicate route-overridden head tags removed. Sitemap unchanged. New wording reaches tagex.app on the next publish.
 - [x] Prepare tagex.app/storage/... public-photo links and a public-only Vercel proxy rewrite; 33 tests pass, preview blocks unavailable branded links without exposing Supabase addresses, downloads and file attachments remain usable, and videos are unchanged.
-- [ ] Activate the branded photo proxy on tagex.app and verify real copied/Messenger links; current Lovable hosting does not apply vercel.json, so a proxy-capable hosting layer must be connected before these links can work. Publishing alone cannot activate this route.
+- [x] Drop photo-link actions and the unused proxy setup per the user's choice; keep Lovable hosting, Save & Open Messenger, downloads and photo attachments, with video sharing unchanged.

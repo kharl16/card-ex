@@ -25,74 +25,6 @@ afterEach(() => {
 });
 
 describe("Messenger sharing", () => {
-  it("copies and shares the selected photo using the verified tagex.app proxy", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal("navigator", { share: nativeShare, canShare, clipboard: { writeText } });
-    vi.mocked(fetch).mockResolvedValue({ ok: true, redirected: false, headers: new Headers({ "content-type": "image/jpeg" }), blob: async () => new Blob(["photo"], { type: "image/jpeg" }) } as Response);
-    render(<ShareModal open onOpenChange={vi.fn()} imageUrls={["https://lorowpouhpjjxembvwyi.supabase.co/storage/v1/object/public/carousel-photos/selected.jpg"]} publicCardUrl="https://tagex.app/c/owner" title="Selected photo" />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Copy photo link" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "Copy photo link" }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://tagex.app/storage/carousel-photos/selected.jpg"));
-    fireEvent.click(screen.getByRole("button", { name: "Messenger" }));
-    await waitFor(() => expect(nativeShare).toHaveBeenCalledWith({ url: "https://tagex.app/storage/carousel-photos/selected.jpg" }));
-    expect(JSON.stringify(nativeShare.mock.calls)).not.toContain("supabase.co");
-  });
-
-  it("blocks unready branded photo links without blocking working file attachments", async () => {
-    vi.mocked(fetch).mockResolvedValue({ ok: true, redirected: false, headers: new Headers({ "content-type": "text/html" }), blob: async () => new Blob(["photo"], { type: "image/jpeg" }) } as Response);
-    render(<ShareModal open onOpenChange={vi.fn()} imageUrls={["https://lorowpouhpjjxembvwyi.supabase.co/storage/v1/object/public/carousel-photos/not-ready.jpg"]} publicCardUrl="https://tagex.app/c/owner" title="Selected photo" />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Retry photo links" })).toBeEnabled());
-    expect(screen.getByRole("button", { name: "Copy photo link" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Messenger" })).toBeDisabled();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Share to Other Apps" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "Share to Other Apps" }));
-    await waitFor(() => expect(nativeShare).toHaveBeenCalledTimes(1));
-    expect(Object.keys(nativeShare.mock.calls[0][0])).toEqual(["files"]);
-  });
-
-  it("sends the selected photo's own link so Messenger shows the picture", async () => {
-    render(
-      <ShareModal
-        open
-        onOpenChange={vi.fn()}
-        imageUrls={["https://media.example/selected-a.jpg"]}
-        publicCardUrl="https://tagex.app/c/owner"
-        title="Caption that must not replace the photo"
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Messenger" }));
-
-    await waitFor(() => expect(nativeShare).toHaveBeenCalledTimes(1));
-    expect(nativeShare.mock.calls[0][0]).toEqual({ url: "https://media.example/selected-a.jpg" });
-  });
-
-  it("sends every selected photo's link, never the card link", async () => {
-    const selectedPhotos = [
-      "https://media.example/selected-a.jpg",
-      "https://media.example/selected-b.jpg",
-    ];
-
-    render(
-      <ShareModal
-        open
-        onOpenChange={vi.fn()}
-        imageUrls={selectedPhotos}
-        publicCardUrl="https://tagex.app/c/owner"
-        title="Caption that must not replace the photos"
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Messenger" }));
-
-    await waitFor(() => expect(nativeShare).toHaveBeenCalledTimes(1));
-    const payload = nativeShare.mock.calls[0][0] as ShareData;
-    expect(payload.url).toBe("https://media.example/selected-a.jpg");
-    expect(payload.text).toBe(selectedPhotos.join("\n"));
-    expect(JSON.stringify(payload)).not.toContain("tagex.app");
-    expect(payload).not.toHaveProperty("files");
-  });
-
   it("still sends file attachments through the Share to Other Apps button", async () => {
     const selectedPhotos = [
       "https://media.example/selected-a.jpg",
@@ -116,6 +48,8 @@ describe("Messenger sharing", () => {
     await waitFor(() => expect(nativeShare).toHaveBeenCalledTimes(1));
     const payload = nativeShare.mock.calls[0][0] as ShareData;
     expect(Object.keys(payload)).toEqual(["files"]);
+    expect(payload).not.toHaveProperty("url");
+    expect(payload).not.toHaveProperty("text");
     expect(payload.files).toHaveLength(2);
     expect(payload.files?.map((file) => file.name)).toEqual([
       "selected-a.jpg",
