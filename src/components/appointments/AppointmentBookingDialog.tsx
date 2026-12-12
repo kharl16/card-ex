@@ -174,7 +174,9 @@ export default function AppointmentBookingDialog({
 
     setSubmitting(true);
     try {
+      const appointmentId = crypto.randomUUID();
       const { error } = await supabase.from("card_appointments").insert({
+        id: appointmentId,
         card_id: cardId,
         owner_user_id: cardOwnerUserId,
         appointment_date: format(selectedDate, "yyyy-MM-dd"),
@@ -188,6 +190,10 @@ export default function AppointmentBookingDialog({
       });
 
       if (error) throw error;
+
+      // Email the cardholder about this inquiry (sent once, server-side).
+      supabase.functions.invoke("notify-card-inquiry", { body: { appointmentId } })
+        .catch((e) => console.warn("Inquiry alert failed:", e));
 
       // Auto-create lead from appointment
       await supabase.from("leads").insert({

@@ -87,3 +87,6 @@ verify_jwt = false
 
 [functions.resend-email-events]
 verify_jwt = false
+
+[functions.notify-card-inquiry]
+verify_jwt = false

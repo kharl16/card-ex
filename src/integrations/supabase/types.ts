@@ -649,6 +649,7 @@ export type Database = {
           created_at: string
           id: string
           meeting_purpose: string | null
+          owner_notified_at: string | null
           owner_user_id: string | null
           status: string
           updated_at: string
@@ -665,6 +666,7 @@ export type Database = {
           created_at?: string
           id?: string
           meeting_purpose?: string | null
+          owner_notified_at?: string | null
           owner_user_id?: string | null
           status?: string
           updated_at?: string
@@ -680,6 +682,7 @@ export type Database = {
           created_at?: string
           id?: string
           meeting_purpose?: string | null
+          owner_notified_at?: string | null
           owner_user_id?: string | null
           status?: string
           updated_at?: string
