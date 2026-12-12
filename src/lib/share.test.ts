@@ -93,6 +93,42 @@ describe("selected-media sharing", () => {
     openSpy.mockRestore();
     clickSpy.mockRestore();
   });
+  it("saves several prepared photos individually and opens Messenger before the downloads", async () => {
+    const urls = [photo(), photo(), photo()];
+    const files = urls.map((url, index) => new File([`photo ${index}`], `selected-${index + 1}.jpg`, { type: "image/jpeg" }));
+    const createObjectURL = vi.fn((_blob: Blob) => "blob:selected-photo");
+    const revokeObjectURL = vi.fn();
+    const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL }));
+
+    expect((await saveAndOpenMessenger(urls, files)).ok).toBe(true);
+    expect(openSpy).toHaveBeenCalledWith("https://m.me/", "_blank", "noopener,noreferrer");
+    expect(clickSpy).toHaveBeenCalledTimes(3);
+    expect(createObjectURL.mock.calls.map(([blob]) => blob)).toEqual(files);
+    expect(openSpy.mock.invocationCallOrder[0]).toBeLessThan(clickSpy.mock.invocationCallOrder[0]);
+    expect(fetch).not.toHaveBeenCalled();
+    openSpy.mockRestore();
+    clickSpy.mockRestore();
+  });
+  it("opens Messenger immediately even when several photos still need preparing", async () => {
+    const urls = [photo(), photo()];
+    const finishFetches: Array<(response: Response) => void> = [];
+    vi.mocked(fetch).mockImplementation(() => new Promise<Response>((resolve) => { finishFetches.push(resolve); }));
+    const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:selected-photo"), revokeObjectURL: vi.fn() }));
+
+    const saving = saveAndOpenMessenger(urls);
+    expect(openSpy).toHaveBeenCalledTimes(1);
+    expect(clickSpy).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    finishFetches.forEach((finish) => finish({ ok: true, blob: async () => new Blob(["photo"], { type: "image/jpeg" }) } as Response));
+    expect((await saving).ok).toBe(true);
+    expect(clickSpy).toHaveBeenCalledTimes(2);
+    openSpy.mockRestore();
+    clickSpy.mockRestore();
+  });
   it.each([
     ["youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://youtu.be/dQw4w9WgXcQ"],
     ["gdrive", "https://drive.google.com/file/d/selected123/preview", "https://drive.google.com/file/d/selected123/view"],

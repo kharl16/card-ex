@@ -58,9 +58,11 @@ export default function ShareModal({ open, onOpenChange, imageUrls, title, thumb
     const result = await saveAndOpenMessenger(imageUrls, files);
     setBusy(false);
     if (result.ok) {
-      toast.success(multiple ? "Photos saved. Opening Messenger — attach them from your files." : "Photo saved to your gallery. Opening Messenger — tap the gallery icon to attach it.");
+      toast.success(multiple ? `${imageUrls.length} photos are downloading. Messenger opened — attach them from Downloads. Allow multiple downloads if asked.` : "Photo saved to your gallery. Opening Messenger — tap the gallery icon to attach it.");
       onShareSuccess?.();
       onOpenChange(false);
+    } else {
+      toast.error("Couldn't save every selected photo. Messenger may have opened; close it, then retry the downloads.");
     }
   };
   const download = async () => {

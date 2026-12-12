@@ -301,15 +301,22 @@ export async function downloadSingleImage(imageUrl: string, filename?: string): 
 export async function saveAndOpenMessenger(imageUrls: string[], preparedFiles?: File[]): Promise<ShareResult> {
   const urls = imageUrls.filter(Boolean);
   if (!urls.length) return { ok: false, reason: "no_images" };
-  if (urls.length === 1) {
-    if (preparedFiles && preparedFiles.length === 1) {
-      triggerBlobDownload(preparedFiles[0], preparedFiles[0].name);
-    } else {
-      const downloadResult = await downloadSingleImage(urls[0]);
-      if (!downloadResult.ok) return downloadResult;
-    }
+  if (urls.length > 1) {
+    // Open Messenger during the tap, before any network or download work.
+    window.open("https://m.me/", "_blank", "noopener,noreferrer");
+    const files = preparedFiles?.length === urls.length
+      ? preparedFiles
+      : await Promise.all(urls.map(prepareImageForShare));
+    const readyFiles = files.filter((file): file is File => file !== null);
+    if (readyFiles.length !== urls.length) return { ok: false, reason: "download_failed" };
+    // Save each selected photo separately; a ZIP cannot be attached from the gallery.
+    readyFiles.forEach((file) => triggerBlobDownload(file, file.name));
+    return { ok: true };
+  }
+  if (preparedFiles && preparedFiles.length === 1) {
+    triggerBlobDownload(preparedFiles[0], preparedFiles[0].name);
   } else {
-    const downloadResult = await downloadAllAsZip({ imageUrls: urls, carouselKind: "brochure" });
+    const downloadResult = await downloadSingleImage(urls[0]);
     if (!downloadResult.ok) return downloadResult;
   }
   window.open("https://m.me/", "_blank", "noopener,noreferrer");

@@ -83,3 +83,4 @@
 - [x] Apply approved clearer homepage search wording for digital business cards; static and rendered search/social descriptions verified, duplicate route-overridden head tags removed. Sitemap unchanged. New wording reaches tagex.app on the next publish.
 - [x] Prepare tagex.app/storage/... public-photo links and a public-only Vercel proxy rewrite; 33 tests pass, preview blocks unavailable branded links without exposing Supabase addresses, downloads and file attachments remain usable, and videos are unchanged.
 - [x] Drop photo-link actions and the unused proxy setup per the user's choice; keep Lovable hosting, Save & Open Messenger, downloads and photo attachments, with video sharing unchanged.
+- [x] Fix Project monitoring finding 728e70f7: multi-photo Save & Open Messenger opens during the tap and saves separate photos, never a ZIP; 22 focused tests and a real-component browser check passed, with other photo/video sharing unchanged.
