@@ -86,3 +86,4 @@
 - [x] Fix Project monitoring finding 728e70f7: multi-photo Save & Open Messenger opens during the tap and saves separate photos, never a ZIP; 22 focused tests and a real-component browser check passed, with other photo/video sharing unchanged.
 - [x] Add owner-only Actual Card theme picker with one-tap saved presets, leaving all uploaded photos untouched.
 - [x] Test ownership, preservation, failures and phone/laptop picker behavior; 17 focused tests pass, browser fixtures verify saving and reload, and preview build is clean. Real signed-in saving on external Supabase remains unverified without an app session.
+- [x] Confirm actual signed-in theme persistence from the user's save and live records: Emerald saved at both theme scopes and photo fingerprint unchanged. Reduce the card tint hiding ambience; Emerald/Cosmic/Classic verified on phone/laptop, 14 focused tests pass. Publish required for the visual correction.

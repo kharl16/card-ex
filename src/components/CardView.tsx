@@ -378,7 +378,7 @@ export default function CardView({
       style={{
         ...(ambientTheme === "classic"
           ? getBackgroundStyle()
-          : { background: `color-mix(in srgb, ${theme.background || "#010309"} 82%, transparent)` }),
+          : { background: `color-mix(in srgb, ${theme.background || "#010309"} 18%, transparent)` }),
         color: theme?.text || undefined,
         fontFamily: theme?.font ? `"${theme.font}", sans-serif` : undefined,
         boxShadow: `var(--shadow-luxury), 0 0 0 1px ${basePrimary}15`,
