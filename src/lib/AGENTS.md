@@ -1,3 +1,7 @@
 # Photo sharing
 
 - Photo shares use the existing ShareModal download and prepared-file paths only; omit photo URL actions and proxy checks so Lovable-hosted galleries cannot expose storage links through sharing. Keep hosted-video links unchanged.
+
+# Quick ambience saving
+
+- Keep the Actual Card quick ambience picker owner-only; save through saveCardAmbientTheme, reading the latest theme and changing only ambience (including the active variant), so uploaded media and personal dashboard preferences are preserved.

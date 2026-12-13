@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { canEditCardBranding, saveCardBranding, type CardBrandingScope } from "@/lib/cardBranding";
 import type { Tables } from "@/integrations/supabase/types";
+import PublicCardThemePicker from "@/components/ambient/PublicCardThemePicker";
 
 interface Props {
   card: Tables<"cards">;
@@ -51,8 +52,9 @@ export default function PublicCardBrandingPanel({ card, onSaved }: Props) {
   };
 
   return <>
-    <section aria-label="Card owner controls" className="flex flex-wrap items-center gap-2 border-b border-primary/30 bg-background/80 px-4 py-3">
+    <section aria-label="Card owner controls" className="flex flex-wrap items-center gap-2 border-b border-primary/30 bg-background/80 px-4 pb-3 pt-[calc(5rem+env(safe-area-inset-top))]">
       <span className="mr-auto text-sm font-semibold text-primary">{card.user_id === user?.id ? "Your card" : "Super admin editing"}</span>
+      <PublicCardThemePicker card={card} onSaved={onSaved} />
       <Button variant="outline" className="min-h-11 gap-2" onClick={() => {
         setBranding({ title: card.title ?? "", subtitle: card.company ?? "", description: card.bio ?? "" });
         setScope("card");
