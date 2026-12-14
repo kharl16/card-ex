@@ -217,7 +217,15 @@ export default function AddToHomeScreenButton({
   return floating ? (
     <>
       <div data-card-install className="pointer-events-none fixed inset-x-0 top-[max(1rem,env(safe-area-inset-top))] z-40">
-        <div className="mx-auto flex max-w-2xl justify-end px-4">{control}</div>
+        <div
+          className="mx-auto flex max-w-2xl justify-end px-4"
+          style={{
+            paddingLeft: "max(1rem, env(safe-area-inset-left))",
+            paddingRight: "max(1rem, env(safe-area-inset-right))",
+          }}
+        >
+          {control}
+        </div>
       </div>
       <Dialog open={steps !== null} onOpenChange={(open) => { if (!open) setSteps(null); }}>
         <DialogContent className="max-w-sm">

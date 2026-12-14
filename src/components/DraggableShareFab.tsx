@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { createPortal } from "react-dom";
+import { getSafeAreaInsets } from "@/lib/safeArea";
 
 interface DraggableShareFabProps {
   onClick: () => void;
@@ -16,21 +18,24 @@ type Position = { x: number; y: number };
 // Share may be dragged anywhere on the screen (laptops included). Phones were
 // already full-width, so their behaviour is unchanged.
 function bounds() {
+  const safe = getSafeAreaInsets();
+  const minX = Math.max(EDGE, safe.left);
+  const minY = Math.max(EDGE, safe.top);
   return {
-    minX: EDGE,
-    maxX: Math.max(EDGE, window.innerWidth - SIZE - EDGE),
-    minY: EDGE,
-    maxY: Math.max(EDGE, window.innerHeight - SIZE - EDGE),
+    minX,
+    maxX: Math.max(minX, window.innerWidth - SIZE - Math.max(EDGE, safe.right)),
+    minY,
+    maxY: Math.max(minY, window.innerHeight - SIZE - Math.max(EDGE, safe.bottom)),
   };
 }
 
 // First appearance is at middle-right: beside the card's right edge (laptops)
 // or the screen's right edge (phones), vertically centred.
 function defaultPosition(): Position {
-  const { maxX } = bounds();
+  const { minX, minY, maxX } = bounds();
   const card = document.querySelector<HTMLElement>("[data-card-page]")?.getBoundingClientRect();
-  const x = card ? Math.min(maxX, Math.max(EDGE, card.right - SIZE - EDGE)) : maxX;
-  return { x, y: Math.max(EDGE, Math.round((window.innerHeight - SIZE) / 2)) };
+  const x = card ? Math.min(maxX, Math.max(minX, card.right - SIZE - EDGE)) : maxX;
+  return clamp({ x, y: Math.max(minY, Math.round((window.innerHeight - SIZE) / 2)) });
 }
 
 function clamp({ x, y }: Position): Position {
@@ -69,9 +74,11 @@ export default function DraggableShareFab({ onClick, storageKey = STORAGE_KEY_DE
     const reclamp = () => moveTo(posRef.current ?? defaultPosition());
     window.addEventListener("resize", reclamp);
     window.addEventListener("orientationchange", reclamp);
+    window.visualViewport?.addEventListener("resize", reclamp);
     return () => {
       window.removeEventListener("resize", reclamp);
       window.removeEventListener("orientationchange", reclamp);
+      window.visualViewport?.removeEventListener("resize", reclamp);
     };
   }, [moveTo]);
 
@@ -111,7 +118,7 @@ export default function DraggableShareFab({ onClick, storageKey = STORAGE_KEY_DE
 
   if (!pos) return null;
 
-  return (
+  return createPortal(
     <Button
       type="button"
       data-share-fab
@@ -134,6 +141,7 @@ export default function DraggableShareFab({ onClick, storageKey = STORAGE_KEY_DE
       className="fixed z-[60] !h-12 !w-12 rounded-full border border-primary/55 bg-card/90 text-primary shadow-gold backdrop-blur-xl ring-1 ring-inset ring-primary/20 hover:bg-accent hover:text-primary focus-visible:ring-primary active:scale-95"
     >
       <Share2 className="!h-[18px] !w-[18px]" strokeWidth={1.7} />
-    </Button>
+    </Button>,
+    document.body,
   );
 }

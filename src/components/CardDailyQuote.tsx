@@ -204,7 +204,7 @@ export default function CardDailyQuote({ accentColor }: CardDailyQuoteProps) {
         </div>
 
         {/* Dots — overlaid on the card bottom so no extra row of height is added */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-1.5 z-20 flex items-center justify-center gap-2">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center justify-center">
           {["Daily quote", "Bible verse for business"].map((label, i) => (
             <button
               key={label}
@@ -212,17 +212,22 @@ export default function CardDailyQuote({ accentColor }: CardDailyQuoteProps) {
               onClick={() => setSlide(i)}
               aria-label={label}
               aria-current={slide === i}
-              className="pointer-events-auto h-2.5 w-2.5 rounded-full border border-primary/40 transition-all duration-300"
-              style={{
-                background: accent,
-                opacity: slide === i ? 1 : 0.35,
-                boxShadow:
-                  slide === i
-                    ? "0 0 8px 1px hsl(var(--primary) / 0.55), 0 0 2px hsl(var(--primary) / 0.9)"
-                    : "none",
-                transform: slide === i ? "scale(1.15)" : "scale(1)",
-              }}
-            />
+              className="pointer-events-auto flex h-11 w-11 items-center justify-center"
+            >
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-2.5 rounded-full border border-primary/40 transition-all duration-300"
+                style={{
+                  background: accent,
+                  opacity: slide === i ? 1 : 0.35,
+                  boxShadow:
+                    slide === i
+                      ? "0 0 8px 1px hsl(var(--primary) / 0.55), 0 0 2px hsl(var(--primary) / 0.9)"
+                      : "none",
+                  transform: slide === i ? "scale(1.15)" : "scale(1)",
+                }}
+              />
+            </button>
           ))}
         </div>
       </div>

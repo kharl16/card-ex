@@ -320,18 +320,23 @@ export default function PublicCard({ customSlug = false }: PublicCardProps) {
         )}
         <div className="pb-8" />
 
-        {/* Bottom spacer for floating FAB */}
-        <div className="h-20" />
+        {/* Bottom spacer keeps the final card action clear of the floating controls and home bar. */}
+        <div className="h-[calc(5rem+env(safe-area-inset-bottom))]" />
       </div>
 
       {/* Floating Save Contact FAB – outside transformed container */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 pointer-events-none">
+      <div className="fixed bottom-0 left-0 right-0 z-40 pointer-events-none">
         <div
-          className="mx-auto max-w-2xl px-6 pb-5 pt-3 pointer-events-auto"
-          style={{ background: `linear-gradient(to top, ${theme?.background || "hsl(var(--background))"} 70%, transparent)` }}
+          className="pointer-events-none mx-auto max-w-2xl px-6 pb-5 pt-3"
+          style={{
+            background: `linear-gradient(to top, ${theme?.background || "hsl(var(--background))"} 70%, transparent)`,
+            paddingLeft: "max(1.5rem, env(safe-area-inset-left))",
+            paddingRight: "max(1.5rem, env(safe-area-inset-right))",
+            paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))",
+          }}
         >
           <Button
-            className="w-full h-12 gap-2 text-base font-semibold rounded-2xl transition-all duration-500 hover:brightness-110 hover:scale-[1.01] active:scale-[0.98] relative overflow-hidden glass-shimmer shadow-lg"
+            className="pointer-events-auto w-full h-12 gap-2 text-base font-semibold rounded-2xl transition-all duration-500 hover:brightness-110 hover:scale-[1.01] active:scale-[0.98] relative overflow-hidden glass-shimmer shadow-lg"
             style={{
               backgroundColor: saveButtonColor,
               boxShadow: `0 8px 30px ${saveButtonColor}50, 0 0 0 1px ${saveButtonColor}30`,

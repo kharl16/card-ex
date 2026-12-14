@@ -26,6 +26,10 @@ describe("Share button drag area", () => {
   beforeEach(() => {
     document.body.innerHTML = "";
     localStorage.clear();
+    document.documentElement.style.removeProperty("--safe-area-inset-left");
+    document.documentElement.style.removeProperty("--safe-area-inset-right");
+    document.documentElement.style.removeProperty("--safe-area-inset-top");
+    document.documentElement.style.removeProperty("--safe-area-inset-bottom");
   });
 
   it("can be dragged outside the card to the far left of a laptop screen", () => {
@@ -63,5 +67,22 @@ describe("Share button drag area", () => {
     drag(btn, 99999, 99999);
     expect(btn.style.left).toBe("330px");
     expect(btn.style.top).toBe("784px");
+  });
+
+  it("keeps Share clear of a landscape notch and home bar after dragging", () => {
+    setViewport(844, 390);
+    document.documentElement.style.setProperty("--safe-area-inset-left", "47px");
+    document.documentElement.style.setProperty("--safe-area-inset-right", "47px");
+    document.documentElement.style.setProperty("--safe-area-inset-bottom", "21px");
+    mountCard(86, 758);
+    render(<DraggableShareFab onClick={() => {}} />);
+    const btn = screen.getByRole("button", { name: /share card/i });
+
+    drag(btn, -5000, 99999);
+    expect(btn.style.left).toBe("47px");
+    expect(btn.style.top).toBe("321px");
+
+    drag(btn, 99999, 99999);
+    expect(btn.style.left).toBe("749px");
   });
 });

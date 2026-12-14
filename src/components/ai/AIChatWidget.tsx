@@ -196,7 +196,7 @@ export default function AIChatWidget({ cardId, cardOwnerName, chatbotName, accen
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="auth-obsidian ask-pill-glow glass-shimmer !fixed bottom-28 right-6 z-50 flex min-h-11 max-w-[calc(100vw-3rem)] items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 active:scale-95 sm:bottom-24 sm:right-[max(1rem,calc((100vw-42rem)/2+1rem))] sm:min-h-14 sm:gap-2.5 sm:px-5 sm:py-2 sm:max-w-[calc(100vw-2rem)]"
+          className="auth-obsidian ask-pill-glow glass-shimmer !fixed bottom-[calc(7rem+env(safe-area-inset-bottom))] right-[max(1.5rem,env(safe-area-inset-right))] z-50 flex min-h-11 max-w-[calc(100vw-3rem)] items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 active:scale-95 sm:bottom-[calc(6rem+env(safe-area-inset-bottom))] sm:right-[max(1rem,env(safe-area-inset-right),calc((100vw-42rem)/2+1rem))] sm:min-h-14 sm:gap-2.5 sm:px-5 sm:py-2 sm:max-w-[calc(100vw-2rem)]"
           aria-label={`${triggerLabel} — open AI assistant`}
           title={triggerLabel}
         >
@@ -212,8 +212,11 @@ export default function AIChatWidget({ cardId, cardOwnerName, chatbotName, accen
 
       {/* Chat panel */}
       {open && (
-         <div data-chat-panel className="fixed bottom-24 right-[max(1rem,calc((100vw-42rem)/2+1rem))] z-50 flex w-[340px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-3xl border border-gold/70 shadow-gold animate-in slide-in-from-bottom-4 fade-in duration-300"
-          style={{ height: "min(480px, calc(100vh - 140px))" }}
+         <div data-chat-panel className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-50 flex w-[340px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-3xl border border-gold/70 shadow-gold animate-in slide-in-from-bottom-4 fade-in duration-300 sm:right-[max(1rem,env(safe-area-inset-right),calc((100vw-42rem)/2+1rem))]"
+          style={{
+            height: "min(480px, calc(100vh - 140px))",
+            maxHeight: "calc(100dvh - 140px - env(safe-area-inset-top) - env(safe-area-inset-bottom))",
+          }}
         >
           {/* Header: obsidian glass like the Ask pill, so the champagne name matches it */}
           <div
@@ -274,7 +277,7 @@ export default function AIChatWidget({ cardId, cardOwnerName, chatbotName, accen
                           form?.dispatchEvent(new Event("submit", { bubbles: true }));
                         }, 50);
                       }}
-                      className="text-left text-xs px-3 py-2 rounded-xl border border-border/50 bg-muted/30 hover:bg-muted/60 transition-colors text-foreground"
+                      className="min-h-11 text-left text-xs px-3 py-2 rounded-xl border border-border/50 bg-muted/30 hover:bg-muted/60 transition-colors text-foreground"
                     >
                       {q}
                     </button>
@@ -352,7 +355,7 @@ export default function AIChatWidget({ cardId, cardOwnerName, chatbotName, accen
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Type a message..."
-              className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+              className="min-h-11 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
               disabled={isLoading}
               maxLength={500}
             />
@@ -360,7 +363,7 @@ export default function AIChatWidget({ cardId, cardOwnerName, chatbotName, accen
               type="submit"
               size="icon"
               disabled={!input.trim() || isLoading}
-              className="h-8 w-8 rounded-full shrink-0"
+              className="h-11 w-11 rounded-full shrink-0"
               style={{ backgroundColor: accentColor }}
             >
               <Send className="h-3.5 w-3.5 text-white" />

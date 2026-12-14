@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from "react";
 import { ExternalLink } from "lucide-react";
 import CardExLogo from "@/assets/Card-Ex-Logo-sparkle.webp";
 import { supabase } from "@/integrations/supabase/client";
+import { clampToSafeViewport } from "@/lib/safeArea";
 
 interface FloatingTagexButtonProps {
   referralCode?: string | null;
@@ -34,16 +35,11 @@ const getDefaultPos = (width: number, height: number) => {
   const coverBottom = getCoverBottom();
   const fallback = isMobile ? 230 : 280;
   const y = coverBottom != null ? coverBottom + COVER_CLEARANCE : fallback;
-  return { x, y };
+  return clampPos(x, y, width, height);
 };
 
-const clampPos = (x: number, y: number, width: number, height: number) => {
-  if (typeof window === "undefined") return { x, y };
-  return {
-    x: Math.max(EDGE_PADDING, Math.min(window.innerWidth - width - EDGE_PADDING, x)),
-    y: Math.max(EDGE_PADDING, Math.min(window.innerHeight - height - EDGE_PADDING, y)),
-  };
-};
+const clampPos = (x: number, y: number, width: number, height: number) =>
+  clampToSafeViewport(x, y, width, height, EDGE_PADDING);
 
 const pillClasses = [
   "inline-flex items-center gap-1.5",
@@ -52,7 +48,7 @@ const pillClasses = [
   "bg-card/80 backdrop-blur-xl",
   "border border-[hsl(var(--primary))]",
   "relative overflow-visible",
-  "pl-1.5 pr-3 py-1",
+  "min-h-11 pl-1.5 pr-3 py-1",
   "text-xs font-semibold",
   "text-[hsl(var(--primary))]",
   "select-none",
@@ -165,9 +161,11 @@ export default function FloatingTagexButton({
     };
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", onResize);
+    window.visualViewport?.addEventListener("resize", onResize);
     return () => {
       window.removeEventListener("resize", onResize);
       window.removeEventListener("orientationchange", onResize);
+      window.visualViewport?.removeEventListener("resize", onResize);
     };
   }, [measureSize, isPreview]);
 
