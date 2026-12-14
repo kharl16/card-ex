@@ -9,9 +9,10 @@ import {
 import { buildCardSnapshot } from "./cardSnapshot";
 
 describe("3D ambience theme rules", () => {
-  it("offers the six approved choices and keeps existing cards on Classic Minimal", () => {
+  it("offers the original six plus ten new choices and keeps existing cards on Classic Minimal", () => {
     expect(AMBIENT_THEMES.map((theme) => theme.id)).toEqual([
       "classic", "obsidian", "hyperdrive", "cosmic", "emerald", "titanium",
+      "sapphire", "ruby", "rose", "aurora", "ocean", "champagne", "copper", "arctic", "amethyst", "jade",
     ]);
     expect(getCardAmbientTheme(undefined)).toBe("classic");
     expect(getCardAmbientTheme({ primary: "#D4AF37" })).toBe("classic");

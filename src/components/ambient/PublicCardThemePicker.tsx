@@ -36,7 +36,7 @@ export default function PublicCardThemePicker({ card, onSaved }: Props) {
   if (!user || user.id !== card.user_id) return null;
 
   return <>
-    <Button variant="outline" className="min-h-11 gap-2" onClick={() => { mutation.reset(); setOpen(true); }}>
+    <Button variant="outline" className="h-auto min-h-[72px] min-w-0 flex-col gap-1.5 whitespace-normal rounded-xl border-primary/40 bg-primary/5 px-1 py-3 text-xs sm:min-h-11 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm" onClick={() => { mutation.reset(); setOpen(true); }}>
       <Palette className="h-4 w-4" aria-hidden />Change theme
     </Button>
     <Dialog open={open} onOpenChange={value => { if (!saving.current) setOpen(value); }}>

@@ -5,6 +5,16 @@ export const AMBIENT_THEME_IDS = [
   "cosmic",
   "emerald",
   "titanium",
+  "sapphire",
+  "ruby",
+  "rose",
+  "aurora",
+  "ocean",
+  "champagne",
+  "copper",
+  "arctic",
+  "amethyst",
+  "jade",
 ] as const;
 
 export type AmbientThemeId = (typeof AMBIENT_THEME_IDS)[number];
@@ -53,6 +63,16 @@ export const AMBIENT_THEMES: readonly AmbientThemeDefinition[] = [
     shortName: "Titanium",
     description: "Precision carbon weave with sliding metallic light.",
   },
+  { id: "sapphire", name: "Sapphire Noir", shortName: "Sapphire", description: "Cobalt architecture with a radiant blue horizon." },
+  { id: "ruby", name: "Ruby Imperial", shortName: "Ruby", description: "Burgundy velvet with rose-gold orbital rings." },
+  { id: "rose", name: "Rose Quartz", shortName: "Rose", description: "Smoky rose, fine silk texture and pearly light." },
+  { id: "aurora", name: "Aurora Borealis", shortName: "Aurora", description: "Northern-light ribbons in mint, violet and blue." },
+  { id: "ocean", name: "Midnight Ocean", shortName: "Ocean", description: "Deep teal water with luminous flowing waves." },
+  { id: "champagne", name: "Champagne Silk", shortName: "Champagne", description: "Warm bronze silk with a soft champagne sheen." },
+  { id: "copper", name: "Sunset Copper", shortName: "Copper", description: "Burnished copper with an amber sunset glow." },
+  { id: "arctic", name: "Arctic Platinum", shortName: "Arctic", description: "Ice-blue precision with frosted metallic light." },
+  { id: "amethyst", name: "Amethyst Luxe", shortName: "Amethyst", description: "Rich plum clouds with sparkling lilac starlight." },
+  { id: "jade", name: "Forest Jade", shortName: "Jade", description: "Woodland jade with sunlit botanical halos." },
 ];
 
 interface CardThemeCarrier {

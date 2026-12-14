@@ -87,3 +87,6 @@
 - [x] Add owner-only Actual Card theme picker with one-tap saved presets, leaving all uploaded photos untouched.
 - [x] Test ownership, preservation, failures and phone/laptop picker behavior; 17 focused tests pass, browser fixtures verify saving and reload, and preview build is clean. Real signed-in saving on external Supabase remains unverified without an app session.
 - [x] Confirm actual signed-in theme persistence from the user's save and live records: Emerald saved at both theme scopes and photo fingerprint unchanged. Reduce the card tint hiding ambience; Emerald/Cosmic/Classic verified on phone/laptop, 14 focused tests pass. Publish required for the visual correction.
+
+- [x] Add ten distinct ambience presets to both card theme selectors; 33 focused tests pass, including every new preset saving only theme fields.
+- [x] Align Actual Card owner actions in an evenly sized row; 390px and 1280px fixture checks pass for sizing, ten theme saves, reload, reduced motion and no overflow.

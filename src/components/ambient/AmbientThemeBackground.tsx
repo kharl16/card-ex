@@ -98,6 +98,7 @@ export default function AmbientThemeBackground({
         <span className="ambient-rosette" />
         <span className="ambient-horizon" />
         <span className="ambient-sheen" />
+        <span className="ambient-ribbon" />
       </div>
       <div className="ambient-layer ambient-layer--near">
         {PARTICLES.map((particle) => (

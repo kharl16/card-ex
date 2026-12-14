@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { saveCardAmbientTheme } from "./saveCardAmbientTheme";
+import { AMBIENT_THEME_IDS } from "./ambientThemes";
 
 const state = vi.hoisted(() => ({ from: vi.fn(), update: vi.fn(), read: vi.fn(), write: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: state.from } }));
@@ -26,6 +27,14 @@ it("rejects visitors and other members before reading or writing a card", async 
   await expect(saveCardAmbientTheme("card", "owner", "visitor", "cosmic")).rejects.toThrow("Only the card owner");
   await expect(saveCardAmbientTheme("card", "owner", "", "cosmic")).rejects.toThrow("Only the card owner");
   expect(state.from).not.toHaveBeenCalled();
+});
+
+it.each(AMBIENT_THEME_IDS.slice(6))("saves the new %s ambience without writing any photo fields", async choice => {
+  const theme = { ambientTheme: "classic", dashboardThemeSync: true, backgroundPhotoUrl: "scene.jpg" };
+  state.read.mockResolvedValue({ data: { theme }, error: null });
+  state.write.mockResolvedValue({ data: { id: "card", theme: { ...theme, ambientTheme: choice } }, error: null });
+  await saveCardAmbientTheme("card", "owner", "owner", choice);
+  expect(state.update).toHaveBeenCalledWith({ theme: { ...theme, ambientTheme: choice } });
 });
 
 it("rejects unsupported theme choices", async () => {

@@ -54,6 +54,97 @@
   --ambient-shade: 220 20% 3%;
 }
 
+/* Additional ambience palettes share the same lightweight decorative planes. */
+[data-ambient-theme="sapphire"] {
+  --ambient-base-color: 225 65% 6%;
+  --ambient-base: radial-gradient(ellipse at 50% 55%, hsl(220 85% 26% / 0.65), transparent 65%), linear-gradient(155deg, hsl(225 65% 6%), hsl(235 75% 40% / 0.3));
+  --ambient-primary: 220 90% 63%;
+  --ambient-secondary: 200 85% 72%;
+  --ambient-tertiary: 235 75% 40%;
+  --ambient-shade: 225 65% 6%;
+}
+
+[data-ambient-theme="ruby"] {
+  --ambient-base-color: 345 50% 6%;
+  --ambient-base: radial-gradient(ellipse at 85% 20%, hsl(345 70% 24% / 0.65), transparent 60%), linear-gradient(155deg, hsl(345 50% 6%), hsl(330 60% 32% / 0.3));
+  --ambient-primary: 350 75% 58%;
+  --ambient-secondary: 25 65% 72%;
+  --ambient-tertiary: 330 60% 32%;
+  --ambient-shade: 345 50% 6%;
+}
+
+[data-ambient-theme="rose"] {
+  --ambient-base-color: 330 25% 9%;
+  --ambient-base: radial-gradient(ellipse at 15% 15%, hsl(330 45% 28% / 0.65), transparent 65%), linear-gradient(155deg, hsl(330 25% 9%), hsl(320 35% 36% / 0.3));
+  --ambient-primary: 335 55% 74%;
+  --ambient-secondary: 25 50% 78%;
+  --ambient-tertiary: 320 35% 36%;
+  --ambient-shade: 330 25% 9%;
+}
+
+[data-ambient-theme="aurora"] {
+  --ambient-base-color: 235 55% 6%;
+  --ambient-base: radial-gradient(ellipse at 20% 25%, hsl(160 65% 20% / 0.65), transparent 55%), radial-gradient(ellipse at 90% 75%, hsl(270 65% 22% / 0.65), transparent 60%), linear-gradient(155deg, hsl(235 55% 6%), hsl(195 85% 48% / 0.3));
+  --ambient-primary: 155 85% 65%;
+  --ambient-secondary: 275 80% 68%;
+  --ambient-tertiary: 195 85% 48%;
+  --ambient-shade: 235 55% 6%;
+}
+
+[data-ambient-theme="ocean"] {
+  --ambient-base-color: 195 65% 5%;
+  --ambient-base: radial-gradient(ellipse at 50% 0%, hsl(195 80% 24% / 0.7), transparent 70%), linear-gradient(155deg, hsl(195 65% 5%), hsl(175 70% 30% / 0.3));
+  --ambient-primary: 185 75% 54%;
+  --ambient-secondary: 205 85% 68%;
+  --ambient-tertiary: 175 70% 30%;
+  --ambient-shade: 195 65% 5%;
+}
+
+[data-ambient-theme="champagne"] {
+  --ambient-base-color: 35 35% 8%;
+  --ambient-base: radial-gradient(ellipse at 90% 15%, hsl(38 45% 28% / 0.65), transparent 65%), linear-gradient(155deg, hsl(35 35% 8%), hsl(45 40% 32% / 0.3));
+  --ambient-primary: 40 65% 74%;
+  --ambient-secondary: 30 55% 57%;
+  --ambient-tertiary: 45 40% 32%;
+  --ambient-shade: 35 35% 8%;
+}
+
+[data-ambient-theme="copper"] {
+  --ambient-base-color: 18 55% 7%;
+  --ambient-base: radial-gradient(ellipse at 50% 65%, hsl(22 80% 26% / 0.7), transparent 65%), linear-gradient(155deg, hsl(18 55% 7%), hsl(355 60% 35% / 0.3));
+  --ambient-primary: 25 85% 58%;
+  --ambient-secondary: 42 90% 68%;
+  --ambient-tertiary: 355 60% 35%;
+  --ambient-shade: 18 55% 7%;
+}
+
+[data-ambient-theme="arctic"] {
+  --ambient-base-color: 210 30% 9%;
+  --ambient-base: radial-gradient(ellipse at 10% 10%, hsl(205 45% 32% / 0.65), transparent 65%), linear-gradient(155deg, hsl(210 30% 9%), hsl(200 45% 38% / 0.3));
+  --ambient-primary: 195 55% 82%;
+  --ambient-secondary: 220 30% 72%;
+  --ambient-tertiary: 200 45% 38%;
+  --ambient-shade: 210 30% 9%;
+}
+
+[data-ambient-theme="amethyst"] {
+  --ambient-base-color: 285 55% 7%;
+  --ambient-base: radial-gradient(ellipse at 15% 35%, hsl(290 65% 26% / 0.7), transparent 60%), radial-gradient(ellipse at 80% 80%, hsl(320 50% 22% / 0.55), transparent 60%), linear-gradient(155deg, hsl(285 55% 7%), hsl(255 75% 44% / 0.3));
+  --ambient-primary: 285 75% 72%;
+  --ambient-secondary: 325 65% 66%;
+  --ambient-tertiary: 255 75% 44%;
+  --ambient-shade: 285 55% 7%;
+}
+
+[data-ambient-theme="jade"] {
+  --ambient-base-color: 135 40% 5%;
+  --ambient-base: radial-gradient(ellipse at 15% 5%, hsl(110 40% 24% / 0.65), transparent 65%), linear-gradient(155deg, hsl(135 40% 5%), hsl(155 55% 28% / 0.3));
+  --ambient-primary: 130 45% 58%;
+  --ambient-secondary: 65 55% 66%;
+  --ambient-tertiary: 155 55% 28%;
+  --ambient-shade: 135 40% 5%;
+}
+
 .ambient-theme {
   --ambient-far-shift: 0px;
   --ambient-middle-shift: 0px;
@@ -240,7 +331,7 @@
   display: none;
 }
 
-[data-ambient-theme="hyperdrive"] .ambient-grid {
+:is([data-ambient-theme="hyperdrive"], [data-ambient-theme="sapphire"]) .ambient-grid {
   display: block;
   left: -20%;
   right: -20%;
@@ -255,7 +346,7 @@
   animation: ambient-grid-travel 5s linear infinite;
 }
 
-[data-ambient-theme="hyperdrive"] .ambient-horizon {
+:is([data-ambient-theme="hyperdrive"], [data-ambient-theme="sapphire"], [data-ambient-theme="copper"]) .ambient-horizon {
   display: block;
   left: 10%;
   right: 10%;
@@ -272,7 +363,7 @@
   display: none;
 }
 
-[data-ambient-theme="cosmic"] .ambient-particle {
+:is([data-ambient-theme="cosmic"], [data-ambient-theme="amethyst"]) .ambient-particle {
   box-shadow: 0 0 8px hsl(var(--ambient-primary) / 0.8), 0 0 22px hsl(var(--ambient-secondary) / 0.35);
 }
 
@@ -280,7 +371,7 @@
   opacity: 0.35;
 }
 
-[data-ambient-theme="titanium"] .ambient-carbon {
+:is([data-ambient-theme="titanium"], [data-ambient-theme="rose"], [data-ambient-theme="champagne"], [data-ambient-theme="arctic"]) .ambient-carbon {
   display: block;
   inset: 0;
   background-image: repeating-linear-gradient(45deg, hsl(var(--ambient-primary) / 0.035) 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, hsl(var(--ambient-tertiary) / 0.08) 0 2px, transparent 2px 6px);
@@ -289,7 +380,7 @@
   mask-image: linear-gradient(115deg, transparent, hsl(0 0% 100%) 35%, hsl(0 0% 100%) 75%, transparent);
 }
 
-[data-ambient-theme="titanium"] .ambient-sheen {
+:is([data-ambient-theme="titanium"], [data-ambient-theme="rose"], [data-ambient-theme="champagne"], [data-ambient-theme="arctic"]) .ambient-sheen {
   display: block;
   top: -30%;
   bottom: -30%;
@@ -304,6 +395,34 @@
 [data-ambient-theme="titanium"] .ambient-particle {
   background: hsl(var(--ambient-primary) / 0.45);
   box-shadow: none;
+}
+
+/* Flowing ribbons distinguish water and northern-light scenes. */
+.ambient-ribbon { display: none; }
+:is([data-ambient-theme="aurora"], [data-ambient-theme="ocean"], [data-ambient-theme="champagne"]) .ambient-ribbon {
+  display: block;
+  position: absolute;
+  inset: 12% -30%;
+  border-radius: 45%;
+  background: repeating-linear-gradient(115deg, transparent 0 12%, hsl(var(--ambient-primary) / 0.18) 18%, hsl(var(--ambient-secondary) / 0.14) 23%, transparent 32%);
+  filter: blur(16px);
+  transform: rotate(-20deg);
+  animation: ambient-ribbon-flow 14s ease-in-out infinite alternate;
+}
+[data-ambient-theme="ocean"] .ambient-ribbon {
+  inset: 36% -30% -15%;
+  background: repeating-radial-gradient(ellipse at 50% 100%, transparent 0 7%, hsl(var(--ambient-primary) / 0.2) 8%, transparent 10% 17%);
+  filter: blur(3px);
+}
+:is([data-ambient-theme="aurora"], [data-ambient-theme="ocean"], [data-ambient-theme="rose"], [data-ambient-theme="champagne"], [data-ambient-theme="arctic"], [data-ambient-theme="sapphire"]) :is(.ambient-ring, .ambient-rosette) { display: none; }
+[data-ambient-theme="jade"] .ambient-ring { border-radius: 45% 55% 35% 65%; }
+[data-ambient-theme="ruby"] .ambient-rosette { opacity: 0.32; }
+[data-ambient-theme="amethyst"] .ambient-ring { opacity: 0.25; }
+[data-ambient-theme="champagne"] .ambient-carbon { opacity: 0.45; }
+[data-ambient-theme="rose"] .ambient-carbon { transform: rotate(20deg); background-size: 20px 20px; }
+@keyframes ambient-ribbon-flow {
+  from { translate: -2% -3%; scale: 0.95; }
+  to { translate: 3% 4%; scale: 1.08; }
 }
 
 .ambient-theme-choice-art {
@@ -421,7 +540,8 @@
   .ambient-particle,
   .ambient-rosette,
   .ambient-grid,
-  .ambient-sheen {
+  .ambient-sheen,
+  .ambient-ribbon {
     animation: none !important;
   }
 }

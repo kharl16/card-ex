@@ -52,16 +52,18 @@ export default function PublicCardBrandingPanel({ card, onSaved }: Props) {
   };
 
   return <>
-    <section aria-label="Card owner controls" className="flex flex-wrap items-center gap-2 border-b border-primary/30 bg-background/80 px-4 pb-3 pt-[calc(5rem+env(safe-area-inset-top))]">
-      <span className="mr-auto text-sm font-semibold text-primary">{card.user_id === user?.id ? "Your card" : "Super admin editing"}</span>
+    <section aria-label="Card owner controls" className="space-y-3 border-b border-primary/30 bg-background/80 px-4 pb-4 pt-[calc(5rem+env(safe-area-inset-top))]">
+      <span className="block text-sm font-semibold tracking-wide text-primary">{card.user_id === user?.id ? "Your card" : "Super admin editing"}</span>
+      <div className={`grid gap-2 ${card.user_id === user?.id ? "grid-cols-3" : "grid-cols-2"}`}>
       <PublicCardThemePicker card={card} onSaved={onSaved} />
-      <Button variant="outline" className="min-h-11 gap-2" onClick={() => {
+      <Button variant="outline" className="h-auto min-h-[72px] min-w-0 flex-col gap-1.5 whitespace-normal rounded-xl px-1 py-3 text-xs sm:min-h-11 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm" onClick={() => {
         setBranding({ title: card.title ?? "", subtitle: card.company ?? "", description: card.bio ?? "" });
         setScope("card");
         setError(null);
         setOpen(true);
       }}><Pencil className="h-4 w-4" />Edit branding</Button>
-      <Button asChild variant="outline" className="min-h-11 gap-2"><Link to="/dashboard/layout-templates"><LayoutTemplate className="h-4 w-4" />Layouts</Link></Button>
+      <Button asChild variant="outline" className="h-auto min-h-[72px] min-w-0 flex-col gap-1.5 whitespace-normal rounded-xl px-1 py-3 text-xs sm:min-h-11 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"><Link to="/dashboard/layout-templates"><LayoutTemplate className="h-4 w-4" />Layouts</Link></Button>
+      </div>
     </section>
     <Dialog open={open} onOpenChange={(value) => { if (!busy) setOpen(value); }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto border-primary/50 sm:max-w-lg">

@@ -5,3 +5,5 @@
 # Quick ambience saving
 
 - Keep the Actual Card quick ambience picker owner-only; save through saveCardAmbientTheme, reading the latest theme and changing only ambience (including the active variant), so uploaded media and personal dashboard preferences are preserved.
+
+- Define all ambience IDs in ambientThemes and their HSL artwork tokens in ambient.css; both selectors use that catalog, so additions stay consistent without copying or replacing uploaded photos.
