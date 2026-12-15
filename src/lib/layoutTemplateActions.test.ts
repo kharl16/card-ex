@@ -17,7 +17,7 @@ beforeEach(() => {
 describe("shared layout actions", () => {
   it("uses the checked database operation to apply and link all owned cards", async () => {
     expect(await applyLayoutToOwnedCards(template, "owner")).toBe(2);
-    expect(db.rpc).toHaveBeenCalledWith("apply_owned_card_layout", { p_template_id: "layout" });
+    expect(db.rpc).toHaveBeenCalledWith("apply_owned_card_layout", { p_template_id: "layout", p_keep_cover: true });
   });
 
   it("saves the source snapshot through the checked linked-layout operation", async () => {
@@ -49,4 +49,9 @@ describe("shared layout actions", () => {
     db.rpc.mockResolvedValue({ data: null, error: new Error("Denied") });
     await expect(applyLayoutToOwnedCards(template, "owner")).rejects.toThrow("Denied");
   });
+});
+
+it("explicitly opts into the layout cover for all owned cards", async () => {
+  await applyLayoutToOwnedCards(template, "owner", false);
+  expect(db.rpc).toHaveBeenCalledWith("apply_owned_card_layout", { p_template_id: "layout", p_keep_cover: false });
 });

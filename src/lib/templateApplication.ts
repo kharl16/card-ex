@@ -2,10 +2,10 @@ import type { TablesUpdate } from "@/integrations/supabase/types";
 import type { CardSnapshot } from "@/lib/cardSnapshot";
 
 /** Deliberate design-only allowlist: never copy identity, contact or account fields. */
-export function buildTemplateDesignUpdate(snapshot: CardSnapshot): TablesUpdate<"cards"> {
+export function buildTemplateDesignUpdate(snapshot: CardSnapshot, keepCover = false): TablesUpdate<"cards"> {
   return {
-    theme: snapshot.theme,
-    cover_url: snapshot.cover_url ?? null,
+    theme: { ...snapshot.theme, layoutKeepCover: keepCover },
+    ...(!keepCover ? { cover_url: snapshot.cover_url ?? null } : {}),
     logo_url: snapshot.logo_url ?? null,
     carousel_enabled: snapshot.carousel_enabled ?? true,
     carousel_settings: snapshot.carousel_settings as TablesUpdate<"cards">["carousel_settings"],

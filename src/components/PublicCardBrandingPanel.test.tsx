@@ -6,6 +6,7 @@ import type { Tables } from "@/integrations/supabase/types";
 
 const state = vi.hoisted(() => ({ user: { id: "owner" }, save: vi.fn(), isSuperAdmin: false }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: state.user, isSuperAdmin: state.isSuperAdmin }) }));
+vi.mock("@/components/templates/ChangeTemplateDialog", () => ({ ChangeTemplateDialog: () => null }));
 vi.mock("@/components/ambient/PublicCardThemePicker", () => ({ default: () => null }));
 vi.mock("@/lib/cardBranding", async original => ({ ...await original<typeof import("@/lib/cardBranding")>(), saveCardBranding: state.save }));
 const card = { id: "card-1", user_id: "owner", full_name: "Carlomagno", title: "Old title", company: "Old subtitle", bio: "Old description" } as Tables<"cards">;

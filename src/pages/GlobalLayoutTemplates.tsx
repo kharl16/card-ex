@@ -15,6 +15,7 @@ import PageBackButton from "@/components/PageBackButton";
 import { SaveTemplateDialog } from "@/components/templates/SaveTemplateDialog";
 import { TemplatePreviewDialog } from "@/components/templates/TemplatePreviewDialog";
 import { MyTemplatesManager } from "@/components/templates/MyTemplatesManager";
+import { LayoutCoverChoice } from "@/components/templates/LayoutCoverChoice";
 import { applyLayoutToOwnedCards, updateOwnedLayout } from "@/lib/layoutTemplateActions";
 
 export default function GlobalLayoutTemplates() {
@@ -29,6 +30,7 @@ export default function GlobalLayoutTemplates() {
   const [preview, setPreview] = useState<CardTemplate | null>(null);
   const [pending, setPending] = useState<{ template: CardTemplate; action: "apply" | "update" } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [keepCover, setKeepCover] = useState(true);
   const source = cards.find(card => card.id === sourceId);
 
   const loadCards = useCallback(async () => {
@@ -51,7 +53,7 @@ export default function GlobalLayoutTemplates() {
     setError(null);
     try {
       if (pending.action === "apply") {
-        const count = await applyLayoutToOwnedCards(pending.template, user.id);
+        const count = await applyLayoutToOwnedCards(pending.template, user.id, keepCover);
         toast.success(`Layout applied and linked to ${count} of your cards.`);
       } else {
         if (!source) throw new Error("Choose a source card.");
@@ -77,7 +79,7 @@ export default function GlobalLayoutTemplates() {
           <div className="flex flex-wrap items-center gap-3 text-sm"><span className="capitalize text-muted-foreground">{template.visibility}</span><span className="flex items-center gap-1.5 text-primary"><Link2 className="h-4 w-4" />{linked} of your cards linked</span></div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" className="min-h-11 gap-2" onClick={() => setPreview(template)}><Eye className="h-4 w-4" />Preview</Button>
-            <Button className="min-h-11 gap-2" disabled={!cards.length || cardsLoading} onClick={() => setPending({ template, action: "apply" })}><Link2 className="h-4 w-4" />Apply to all my cards</Button>
+            <Button className="min-h-11 gap-2" disabled={!cards.length || cardsLoading} onClick={() => { setKeepCover(true); setPending({ template, action: "apply" }); }}><Link2 className="h-4 w-4" />Apply to all my cards</Button>
             {template.owner_id === user?.id && <Button variant="outline" className="min-h-11 gap-2" disabled={!source} onClick={() => setPending({ template, action: "update" })}><UploadCloud className="h-4 w-4" />Update from source card</Button>}
           </div>
         </div>
@@ -109,7 +111,7 @@ export default function GlobalLayoutTemplates() {
     </div>
     {source && <SaveTemplateDialog open={saveOpen} onOpenChange={setSaveOpen} card={source} onSaved={() => { void loadTemplates(); }} />}
     <MyTemplatesManager open={manageOpen} onOpenChange={value => { setManageOpen(value); if (!value) void loadTemplates(); }} />
-    <TemplatePreviewDialog template={preview} open={!!preview} onOpenChange={value => { if (!value) setPreview(null); }} onSelect={template => { setPreview(null); setPending({ template, action: "apply" }); }} />
-    <AlertDialog open={!!pending} onOpenChange={value => { if (!value && !busy) { setPending(null); setError(null); } }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{pending?.action === "apply" ? `Apply “${pending.template.name}” to all ${cards.length} cards?` : `Update “${pending?.template.name}”?`}</AlertDialogTitle><AlertDialogDescription>{pending?.action === "apply" ? "Your cards will stay linked and follow future layout changes. Their design, theme and showcase content will be replaced; names, title, subtitle, description, contacts and payment details stay unchanged." : `Use the saved design of ${source?.full_name ?? "your source card"}. All cards linked to this template will receive its updated theme and showcase content. Personal branding and contacts stay unchanged.`}</AlertDialogDescription></AlertDialogHeader>{error && <p role="alert" className="text-sm text-destructive">{error}</p>}<AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel><Button onClick={confirm} disabled={busy} className="min-h-11 gap-2">{busy && <Loader2 className="h-4 w-4 animate-spin" />}{pending?.action === "apply" ? "Apply and link all my cards" : "Update linked layout"}</Button></AlertDialogFooter></AlertDialogContent></AlertDialog>
+    <TemplatePreviewDialog template={preview} open={!!preview} onOpenChange={value => { if (!value) setPreview(null); }} onSelect={template => { setPreview(null); setKeepCover(true); setPending({ template, action: "apply" }); }} />
+    <AlertDialog open={!!pending} onOpenChange={value => { if (!value && !busy) { setPending(null); setError(null); } }}><AlertDialogContent className="max-h-[90dvh] overflow-y-auto"><AlertDialogHeader><AlertDialogTitle>{pending?.action === "apply" ? `Apply “${pending.template.name}” to all ${cards.length} cards?` : `Update “${pending?.template.name}”?`}</AlertDialogTitle><AlertDialogDescription>{pending?.action === "apply" ? "Your cards will stay linked and follow future layout changes. Their design, theme and showcase content will be replaced; names, title, subtitle, description, contacts and payment details stay unchanged." : `Use the saved design of ${source?.full_name ?? "your source card"}. All cards linked to this template will receive its updated theme and showcase content. Personal branding and contacts stay unchanged.`}</AlertDialogDescription></AlertDialogHeader>{pending?.action === "apply" && <LayoutCoverChoice keepCover={keepCover} onChange={setKeepCover} layoutCover={pending.template.layout_data.cover_url} allCards disabled={busy} />}{error && <p role="alert" className="text-sm text-destructive">{error}</p>}<AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel><Button onClick={confirm} disabled={busy} className="min-h-11 gap-2">{busy && <Loader2 className="h-4 w-4 animate-spin" />}{pending?.action === "apply" ? "Apply and link all my cards" : "Update linked layout"}</Button></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </main>;
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import templates from "./__fixtures__/industryTemplates.json";
 import { buildTemplateDesignUpdate } from "./templateApplication";
-import { buildCardInsertFromSnapshot, type CardSnapshot } from "./cardSnapshot";
+import { buildCardInsertFromSnapshot, buildCardSnapshot, type CardSnapshot } from "./cardSnapshot";
 import { buildShowcaseCategories } from "./showcase";
 import { mergeCarouselSettings } from "./carouselTypes";
 import { TEMPLATE_INDUSTRIES, filterByIndustry } from "./templateIndustries";
@@ -60,7 +60,7 @@ describe("all 11 industry template paths", () => {
       const patch = buildTemplateDesignUpdate(snapshot);
       const next = { ...identity, ...patch };
       expect(patch.cover_url).toBe(template.layout_data.cover_url);
-      expect(patch.theme).toEqual(template.layout_data.theme);
+      expect(patch.theme).toEqual({ ...template.layout_data.theme, layoutKeepCover: false });
       for (const key of Object.keys(identity)) expect(next[key as keyof typeof next]).toEqual(identity[key as keyof typeof identity]);
       expect(patch.showcase_display_mode).toBe("immersive");
       expect(patch.brochure_images).toEqual([]);
@@ -85,5 +85,25 @@ describe("all 11 industry template paths", () => {
   it("applies classic mode and brochure photos when present", () => {
     const snapshot = { ...templates[0].layout_data, showcase_display_mode: "carousel", brochure_images: [{ url: "/brochure.jpg" }] } as unknown as CardSnapshot;
     expect(buildTemplateDesignUpdate(snapshot)).toMatchObject({ showcase_display_mode: "carousel", brochure_images: [{ url: "/brochure.jpg" }] });
+  });
+});
+
+describe("layout cover choice", () => {
+  const snapshot = templates[0].layout_data as unknown as CardSnapshot;
+  it("keeps each card's current cover by omitting the cover write", () => {
+    const patch = buildTemplateDesignUpdate(snapshot, true);
+    expect(patch).not.toHaveProperty("cover_url");
+    expect(patch.theme).toMatchObject({ layoutKeepCover: true });
+    for (const cover of ["/one.jpg", "/two.jpg", null]) {
+      expect({ cover_url: cover, ...patch }.cover_url).toBe(cover);
+    }
+  });
+  it("uses the chosen layout cover when requested", () => {
+    expect(buildTemplateDesignUpdate(snapshot, false)).toMatchObject({ cover_url: snapshot.cover_url, theme: { layoutKeepCover: false } });
+  });
+  it("never exports the recipient's cover choice into a template", () => {
+    const saved = buildCardSnapshot({ theme: { layoutKeepCover: true, primary: "gold" } });
+    expect(saved.theme).not.toHaveProperty("layoutKeepCover");
+    expect(saved.theme.primary).toBe("gold");
   });
 });

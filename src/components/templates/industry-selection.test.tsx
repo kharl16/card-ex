@@ -13,7 +13,7 @@ vi.mock("./TemplatePreviewDialog", () => ({ TemplatePreviewDialog: () => null })
 vi.mock("./EditTemplateDialog", () => ({ EditTemplateDialog: () => null }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ update: (payload: Record<string, unknown>) => {
   updates.push(payload);
-  return { eq: () => ({ select: () => ({ single: async () => ({ data: { id: "existing" }, error: null }) }) }) };
+  return { eq: () => ({ select: async () => ({ data: [{ id: "existing" }], error: null }) }) };
 } }) } }));
 afterEach(cleanup);
 
@@ -37,9 +37,10 @@ describe("industry selection in onboarding and existing cards", () => {
       fireEvent.click(screen.getByText(template.name, { exact: true }));
       await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Apply Template" })); });
       expect(applied).toHaveBeenCalledOnce();
+      expect(updates.at(-1)).not.toHaveProperty("cover_url");
       expect(updates.at(-1)).not.toHaveProperty("email");
       expect(updates.at(-1)).not.toHaveProperty("full_name");
-      expect(updates.at(-1)).toMatchObject({ showcase_display_mode: "immersive", carousel_settings: template.layout_data.carousel_settings, cover_url: template.layout_data.cover_url, theme: template.layout_data.theme });
+      expect(updates.at(-1)).toMatchObject({ showcase_display_mode: "immersive", carousel_settings: template.layout_data.carousel_settings, theme: { ...template.layout_data.theme, layoutKeepCover: true } });
     });
   }
 });

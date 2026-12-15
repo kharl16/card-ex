@@ -13,6 +13,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { canEditCardBranding, saveCardBranding, type CardBrandingScope } from "@/lib/cardBranding";
 import type { Tables } from "@/integrations/supabase/types";
 import PublicCardThemePicker from "@/components/ambient/PublicCardThemePicker";
+import { ChangeTemplateDialog } from "@/components/templates/ChangeTemplateDialog";
+import { supabase } from "@/integrations/supabase/client";
 
 interface Props {
   card: Tables<"cards">;
@@ -22,6 +24,7 @@ interface Props {
 export default function PublicCardBrandingPanel({ card, onSaved }: Props) {
   const { user, isSuperAdmin } = useAuth();
   const [open, setOpen] = useState(false);
+  const [layoutsOpen, setLayoutsOpen] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,9 +65,16 @@ export default function PublicCardBrandingPanel({ card, onSaved }: Props) {
         setError(null);
         setOpen(true);
       }}><Pencil className="h-4 w-4" />Edit branding</Button>
-      <Button asChild variant="outline" className="h-auto min-h-[72px] min-w-0 flex-col gap-1.5 whitespace-normal rounded-xl px-1 py-3 text-xs sm:min-h-11 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"><Link to="/dashboard/layout-templates"><LayoutTemplate className="h-4 w-4" />Layouts</Link></Button>
+      {card.user_id === user?.id ? <Button variant="outline" className="h-auto min-h-[72px] min-w-0 flex-col gap-1.5 whitespace-normal rounded-xl px-1 py-3 text-xs sm:min-h-11 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm" onClick={() => setLayoutsOpen(true)}><LayoutTemplate className="h-4 w-4" />Layouts</Button> : <Button asChild variant="outline" className="h-auto min-h-[72px] min-w-0 flex-col gap-1.5 whitespace-normal rounded-xl px-1 py-3 text-xs sm:min-h-11 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"><Link to="/dashboard/layout-templates"><LayoutTemplate className="h-4 w-4" />Layouts</Link></Button>}
       </div>
     </section>
+    {layoutsOpen && <ChangeTemplateDialog card={card} open={layoutsOpen} onOpenChange={setLayoutsOpen} onApplied={() => {
+      void (async () => {
+        const { data, error } = await supabase.from("cards").select("*").eq("id", card.id).single();
+        if (data && !error) onSaved(data);
+        else toast.error("Layout saved. Refresh your card to see it.");
+      })();
+    }} />}
     <Dialog open={open} onOpenChange={(value) => { if (!busy) setOpen(value); }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto border-primary/50 sm:max-w-lg">
         <DialogHeader><DialogTitle>Edit public-card branding</DialogTitle><DialogDescription>{card.full_name}</DialogDescription></DialogHeader>

@@ -8,7 +8,6 @@ import {
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -24,6 +23,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { buildTemplateDesignUpdate } from "@/lib/templateApplication";
 import { Checkbox } from "@/components/ui/checkbox";
+import { LayoutCoverChoice } from "./LayoutCoverChoice";
+import { Button } from "@/components/ui/button";
 
 interface ChangeTemplateDialogProps {
   card: Tables<"cards">;
@@ -50,16 +51,19 @@ export function ChangeTemplateDialog({
   const [applying, setApplying] = useState(false);
   const [stayLinked, setStayLinked] = useState(true);
   const [allMyCards, setAllMyCards] = useState(false);
+  const [keepCover, setKeepCover] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const handleApply = async () => {
-    if (!pending) return;
+    if (!pending || applying) return;
     setApplying(true);
+    setError(null);
     try {
       const snapshot = pending.layout_data as LayoutData;
 
       // Update only design + carousel content fields.
       const update = {
-        ...buildTemplateDesignUpdate(snapshot),
+        ...buildTemplateDesignUpdate(snapshot, keepCover),
         linked_template_id: stayLinked ? pending.id : null,
       } as any;
       const query = supabase.from("cards").update(update);
@@ -68,8 +72,9 @@ export function ChangeTemplateDialog({
         : await query.eq("id", card.id).select("id");
 
       if (error) throw error;
+      if (!data?.length) throw new Error("No cards were updated.");
 
-      const n = data?.length ?? 1;
+      const n = data.length;
       toast.success(
         `Template "${pending.name}" applied to ${n} card${n === 1 ? "" : "s"}${stayLinked ? " and linked for automatic updates" : ""}. Personal info was kept.`,
       );
@@ -78,7 +83,7 @@ export function ChangeTemplateDialog({
       onApplied();
     } catch (err: any) {
       console.error("[ChangeTemplateDialog] apply failed:", err);
-      toast.error("Failed to apply template");
+      setError("Couldn't apply this layout. Your selection is still here; please try again.");
     } finally {
       setApplying(false);
     }
@@ -101,7 +106,7 @@ export function ChangeTemplateDialog({
 
           <div className="py-4">
             <TemplateGallery
-              onSelectTemplate={(t) => setPending(t)}
+              onSelectTemplate={(t) => { setPending(t); setKeepCover(true); setError(null); }}
               onBuildFromScratch={() => {
                 toast.info("To start from scratch, edit fields directly here in the editor.");
               }}
@@ -111,7 +116,7 @@ export function ChangeTemplateDialog({
       </Dialog>
 
       <AlertDialog open={!!pending} onOpenChange={(o) => !o && !applying && setPending(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="max-h-[90dvh] overflow-y-auto">
           <AlertDialogHeader>
             <AlertDialogTitle>Apply "{pending?.name}"?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -120,22 +125,24 @@ export function ChangeTemplateDialog({
               will be preserved. This cannot be undone automatically.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <LayoutCoverChoice keepCover={keepCover} onChange={setKeepCover} currentCover={card.cover_url} layoutCover={pending?.layout_data.cover_url} allCards={allMyCards} disabled={applying} />
           <div className="space-y-3">
             <label className="flex min-h-[44px] items-center gap-3 rounded-xl border border-primary/25 p-3">
-              <Checkbox checked={stayLinked} onCheckedChange={(v) => setStayLinked(v === true)} />
+              <Checkbox disabled={applying} checked={stayLinked} onCheckedChange={(v) => setStayLinked(v === true)} />
               <span className="text-sm"><b>Stay linked</b> — update automatically when this template changes</span>
             </label>
             <label className="flex min-h-[44px] items-center gap-3 rounded-xl border border-primary/25 p-3">
-              <Checkbox checked={allMyCards} onCheckedChange={(v) => setAllMyCards(v === true)} />
+              <Checkbox disabled={applying} checked={allMyCards} onCheckedChange={(v) => setAllMyCards(v === true)} />
               <span className="text-sm"><b>Apply to all my cards</b>, not just this one</span>
             </label>
           </div>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={applying}>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleApply} disabled={applying}>
+            <AlertDialogCancel className="min-h-11" disabled={applying}>Cancel</AlertDialogCancel>
+            <Button className="min-h-11" onClick={handleApply} disabled={applying}>
               {applying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Apply Template
-            </AlertDialogAction>
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

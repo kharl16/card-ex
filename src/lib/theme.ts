@@ -67,6 +67,8 @@ export interface ThemeVariant {
 
 // Full card theme with A/B variants
 export interface CardTheme extends ThemeVariant {
+  /** Per-card layout preference, not part of reusable template snapshots. */
+  layoutKeepCover?: boolean;
   baseMode?: "light" | "dark";
   mode?: "light" | "dark";
   activeVariant?: "A" | "B";

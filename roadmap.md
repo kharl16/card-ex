@@ -90,3 +90,6 @@
 
 - [x] Add ten distinct ambience presets to both card theme selectors; 33 focused tests pass, including every new preset saving only theme fields.
 - [x] Align Actual Card owner actions in an evenly sized row; 390px and 1280px fixture checks pass for sizing, ten theme saves, reload, reduced motion and no overflow.
+
+- [x] Add cover-photo choice to Actual Card and existing layout confirmations, protecting covers during linked updates through the saved per-card preference.
+- [x] Verify keep/replace and all-owned targeting with 65 focused tests; Actual Card dialog saves pass portrait, landscape and laptop fixtures. Live linked functions verified; real signed-in apply/update remains blocked by unavailable external Supabase session.

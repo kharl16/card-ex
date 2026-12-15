@@ -4352,10 +4352,12 @@ export type Database = {
         Args: { p_plan_id: string; p_user_id: string }
         Returns: undefined
       }
-      apply_owned_card_layout: {
-        Args: { p_template_id: string }
-        Returns: number
-      }
+      apply_owned_card_layout:
+        | { Args: { p_template_id: string }; Returns: number }
+        | {
+            Args: { p_keep_cover: boolean; p_template_id: string }
+            Returns: number
+          }
       assemble_display_name: {
         Args: {
           p_first_name: string
