@@ -219,19 +219,25 @@ export default function Carousel3DRing({
 
       {/* dots */}
       {images.length > 1 && (
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2">
+        <div className="absolute bottom-2 left-1/2 flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-wrap items-center justify-center">
           {images.map((_, i) => (
             <button
               key={i}
+              type="button"
               aria-label={`Go to ${i + 1}`}
               onClick={() => setRotation(-i * GAP)}
-              className={
-                "h-2.5 w-2.5 rounded-full transition transform hover:scale-110 focus:scale-110 outline-none" +
-                (i === activeIndex
-                  ? " bg-emerald-400 shadow-[0_0_0_3px_rgba(16,185,129,0.25)]"
-                  : " bg-emerald-400/40")
-              }
-            />
+              className="group grid h-11 w-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+            >
+              <span
+                aria-hidden="true"
+                className={
+                  "h-2.5 w-2.5 rounded-full transition-transform group-hover:scale-110 group-focus-visible:scale-110" +
+                  (i === activeIndex
+                    ? " bg-emerald-400 shadow-[0_0_0_3px_rgba(16,185,129,0.25)]"
+                    : " bg-emerald-400/40")
+                }
+              />
+            </button>
           ))}
         </div>
       )}
