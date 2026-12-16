@@ -25,6 +25,8 @@ import { buildTemplateDesignUpdate } from "@/lib/templateApplication";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LayoutCoverChoice } from "./LayoutCoverChoice";
 import { Button } from "@/components/ui/button";
+import { LayoutUndo } from "./LayoutUndo";
+import { backupCardLayouts, fillMissingLogo } from "@/lib/layoutBackup";
 
 interface ChangeTemplateDialogProps {
   card: Tables<"cards">;
@@ -66,6 +68,8 @@ export function ChangeTemplateDialog({
         ...buildTemplateDesignUpdate(snapshot, keepCover),
         linked_template_id: stayLinked ? pending.id : null,
       } as any;
+      // Keep a copy of the current design first, so the change can be undone.
+      const targetIds = await backupCardLayouts({ cardId: card.id, userId: card.user_id, allOwned: allMyCards }, pending.name);
       const query = supabase.from("cards").update(update);
       const { data, error } = allMyCards
         ? await query.eq("user_id", card.user_id).select("id")
@@ -74,6 +78,7 @@ export function ChangeTemplateDialog({
       if (error) throw error;
       if (!data?.length) throw new Error("No cards were updated.");
 
+      await fillMissingLogo(targetIds, snapshot.logo_url);
       const n = data.length;
       toast.success(
         `Template "${pending.name}" applied to ${n} card${n === 1 ? "" : "s"}${stayLinked ? " and linked for automatic updates" : ""}. Personal info was kept.`,
@@ -104,6 +109,8 @@ export function ChangeTemplateDialog({
             </DialogDescription>
           </DialogHeader>
 
+          <LayoutUndo cardId={card.id} onUndone={() => { onOpenChange(false); onApplied(); }} />
+
           <div className="py-4">
             <TemplateGallery
               onSelectTemplate={(t) => { setPending(t); setKeepCover(true); setError(null); }}
@@ -122,7 +129,7 @@ export function ChangeTemplateDialog({
             <AlertDialogDescription>
               This will replace your card's design, theme, and carousel content (products,
               packages, testimonies, videos). Your name, contact info, and social media links
-              will be preserved. This cannot be undone automatically.
+              and company logo will be preserved. You can undo this afterwards from Layouts.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <LayoutCoverChoice keepCover={keepCover} onChange={setKeepCover} currentCover={card.cover_url} layoutCover={pending?.layout_data.cover_url} allCards={allMyCards} disabled={applying} />

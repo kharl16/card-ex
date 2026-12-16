@@ -938,6 +938,49 @@ export type Database = {
           },
         ]
       }
+      card_layout_backups: {
+        Row: {
+          card_id: string
+          created_at: string
+          design: NonNullable<Json>
+          is_redo: boolean
+          layout_name: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          card_id: string
+          created_at?: string
+          design: NonNullable<Json>
+          is_redo?: boolean
+          layout_name?: string | null
+          user_id: string
+        }
+        Update: {
+          card_id?: string
+          created_at?: string
+          design?: NonNullable<Json>
+          is_redo?: boolean
+          layout_name?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_layout_backups_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: true
+            referencedRelation: "cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "card_layout_backups_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: true
+            referencedRelation: "cards_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       card_links: {
         Row: {
           card_id: string
@@ -4377,6 +4420,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      card_layout_design_json: { Args: { p: Json }; Returns: Json }
       claim_free_access_emails: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4554,6 +4598,10 @@ export type Database = {
         Args: { _approve: boolean; _note?: string; _submission_id: string }
         Returns: string
       }
+      save_card_layout_backups: {
+        Args: { p_card_ids: string[]; p_layout_name: string }
+        Returns: number
+      }
       save_owned_card_branding: {
         Args: {
           p_card_id: string
@@ -4562,6 +4610,85 @@ export type Database = {
           p_subtitle: string
           p_title: string
         }
+        Returns: {
+          ad_banner: Json | null
+          avatar_url: string | null
+          bio: string | null
+          brochure_images: NonNullable<Json>
+          card_type: string | null
+          carousel_enabled: boolean
+          carousel_settings: Json | null
+          chatbot_name: string | null
+          company: string | null
+          company_id: string | null
+          cover_url: string | null
+          created_at: string
+          custom_slug: string | null
+          design_version: number
+          disc_result: Json | null
+          email: string | null
+          first_name: string | null
+          full_name: string
+          id: string
+          image_carousels: Json | null
+          is_paid: boolean
+          is_published: boolean | null
+          is_template: boolean
+          last_design_patch_id: string | null
+          last_name: string | null
+          linked_template_id: string | null
+          location: string | null
+          logo_url: string | null
+          love_language_result: Json | null
+          middle_name: string | null
+          mindset_result: Json | null
+          organization_id: string | null
+          owner_name: string | null
+          owner_referral_code: string | null
+          package_images: NonNullable<Json>
+          paid_at: string | null
+          paid_overridden_by_admin: boolean
+          phone: string | null
+          plan_id: string | null
+          prefix: string | null
+          product_images: Json | null
+          products_carousel_url: string | null
+          products_carousel_url_digits: string | null
+          public_url: string | null
+          published_at: string | null
+          qr_code_url: string | null
+          referred_by_code: string | null
+          referred_by_name: string | null
+          referred_by_user_id: string | null
+          share_url: string | null
+          show_daily_quote: boolean
+          show_referral_earnings: boolean
+          showcase_display_mode: string
+          slug: string
+          social_links: Json | null
+          suffix: string | null
+          testimony_images: NonNullable<Json>
+          theme: Json | null
+          title: string | null
+          trial_ends_at: string | null
+          unique_views: number | null
+          updated_at: string
+          user_id: string
+          vcard_url: string | null
+          video_items: NonNullable<Json>
+          views_count: number | null
+          wallet_pass_url: string | null
+          website: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "cards"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      undo_card_layout: {
+        Args: { p_card_id: string }
         Returns: {
           ad_banner: Json | null
           avatar_url: string | null

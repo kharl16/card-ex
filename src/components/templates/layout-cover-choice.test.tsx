@@ -6,7 +6,9 @@ import type { Tables } from "@/integrations/supabase/types";
 
 const db = vi.hoisted(() => ({ update: vi.fn(), eq: vi.fn(), select: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ update: db.update }) } }));
-vi.mock("./TemplateGallery", () => ({ TemplateGallery: ({ onSelectTemplate }: any) => <button onClick={() => onSelectTemplate({ id: "layout", name: "Ocean", layout_data: { theme: { primary: "blue" }, cover_url: "/layout.jpg" } })}>Select Ocean</button> }));
+const backup = vi.hoisted(() => ({ backupCardLayouts: vi.fn(), fillMissingLogo: vi.fn(), getLayoutBackup: vi.fn(), undoCardLayout: vi.fn() }));
+vi.mock("@/lib/layoutBackup", () => backup);
+vi.mock("./TemplateGallery", () => ({ TemplateGallery: ({ onSelectTemplate }: any) => <button onClick={() => onSelectTemplate({ id: "layout", name: "Ocean", layout_data: { theme: { primary: "blue" }, cover_url: "/layout.jpg", logo_url: "/layout-logo.png" } })}>Select Ocean</button> }));
 const card = { id: "card", user_id: "owner", cover_url: "/mine.jpg" } as Tables<"cards">;
 afterEach(cleanup);
 beforeEach(() => {
@@ -14,6 +16,9 @@ beforeEach(() => {
   db.update.mockReturnValue({ eq: db.eq });
   db.eq.mockReturnValue({ select: db.select });
   db.select.mockResolvedValue({ data: [{ id: "card" }], error: null });
+  backup.backupCardLayouts.mockResolvedValue(["card"]);
+  backup.fillMissingLogo.mockResolvedValue(undefined);
+  backup.getLayoutBackup.mockResolvedValue(null);
 });
 
 function open() {
@@ -63,4 +68,54 @@ it("retains the choice and dialog after a failed save", async () => {
 it("doesn't allow replacing a cover with a missing layout photo", () => {
   render(<LayoutCoverChoice keepCover onChange={vi.fn()} layoutCover={null} />);
   expect(screen.getByRole("radio", { name: "Use this layout’s cover photo" })).toBeDisabled();
+});
+
+it("saves a copy of the design before applying and never overwrites the owner's logo", async () => {
+  const applied = open();
+  fireEvent.click(screen.getByRole("button", { name: "Apply Template" }));
+  await waitFor(() => expect(applied).toHaveBeenCalledOnce());
+  expect(backup.backupCardLayouts).toHaveBeenCalledWith({ cardId: "card", userId: "owner", allOwned: false }, "Ocean");
+  expect(backup.backupCardLayouts.mock.invocationCallOrder[0]).toBeLessThan(db.update.mock.invocationCallOrder[0]);
+  expect(db.update.mock.calls[0][0]).not.toHaveProperty("logo_url");
+  expect(backup.fillMissingLogo).toHaveBeenCalledWith(["card"], "/layout-logo.png");
+});
+
+it("doesn't apply a layout when the undo copy can't be saved", async () => {
+  backup.backupCardLayouts.mockRejectedValue(new Error("Offline"));
+  const applied = open();
+  fireEvent.click(screen.getByRole("button", { name: "Apply Template" }));
+  await waitFor(() => expect(screen.getByRole("alert")).toBeVisible());
+  expect(db.update).not.toHaveBeenCalled();
+  expect(applied).not.toHaveBeenCalled();
+});
+
+it("offers Undo only when a layout was applied, then restores and offers Redo", async () => {
+  const applied = vi.fn();
+  const view = render(<ChangeTemplateDialog card={card} open onOpenChange={() => {}} onApplied={applied} />);
+  await waitFor(() => expect(backup.getLayoutBackup).toHaveBeenCalledWith("card"));
+  expect(screen.queryByRole("button", { name: "Undo last layout change" })).toBeNull();
+  view.unmount();
+
+  backup.getLayoutBackup.mockResolvedValue({ layoutName: "Ocean", isRedo: false, createdAt: "2026-12-16T07:00:00Z" });
+  backup.undoCardLayout.mockResolvedValue({ id: "card" });
+  render(<ChangeTemplateDialog card={card} open onOpenChange={() => {}} onApplied={applied} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Undo last layout change" }));
+  await waitFor(() => expect(applied).toHaveBeenCalledOnce());
+  expect(backup.undoCardLayout).toHaveBeenCalledWith("card");
+  cleanup();
+
+  backup.getLayoutBackup.mockResolvedValue({ layoutName: "Ocean", isRedo: true, createdAt: "2026-12-16T07:05:00Z" });
+  render(<ChangeTemplateDialog card={card} open onOpenChange={() => {}} onApplied={applied} />);
+  expect(await screen.findByRole("button", { name: "Redo layout change" })).toBeVisible();
+});
+
+it("keeps the Undo choice when undoing fails", async () => {
+  backup.getLayoutBackup.mockResolvedValue({ layoutName: "Ocean", isRedo: false, createdAt: "2026-12-16T07:00:00Z" });
+  backup.undoCardLayout.mockRejectedValue(new Error("Offline"));
+  const applied = vi.fn();
+  render(<ChangeTemplateDialog card={card} open onOpenChange={() => {}} onApplied={applied} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Undo last layout change" }));
+  await waitFor(() => expect(screen.getByRole("alert")).toBeVisible());
+  expect(screen.getByRole("button", { name: "Undo last layout change" })).toBeEnabled();
+  expect(applied).not.toHaveBeenCalled();
 });

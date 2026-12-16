@@ -9,6 +9,7 @@ import type { Tables } from "@/integrations/supabase/types";
 const { updates } = vi.hoisted(() => ({ updates: [] as Record<string, unknown>[] }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "owner" }, isAdmin: false }) }));
 vi.mock("@/hooks/useTemplates", () => ({ useTemplates: () => ({ templates: templates.map((t, i) => ({ ...t, id: String(i), owner_id: "admin", visibility: "global" })), loading: false }) }));
+vi.mock("@/lib/layoutBackup", () => ({ backupCardLayouts: async () => ["existing"], fillMissingLogo: async () => {}, getLayoutBackup: async () => null, undoCardLayout: async () => ({}) }));
 vi.mock("./TemplatePreviewDialog", () => ({ TemplatePreviewDialog: () => null }));
 vi.mock("./EditTemplateDialog", () => ({ EditTemplateDialog: () => null }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ update: (payload: Record<string, unknown>) => {

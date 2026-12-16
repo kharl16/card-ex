@@ -93,3 +93,6 @@
 
 - [x] Add cover-photo choice to Actual Card and existing layout confirmations, protecting covers during linked updates through the saved per-card preference.
 - [x] Verify keep/replace and all-owned targeting with 65 focused tests; Actual Card dialog saves pass portrait, landscape and laptop fixtures. Live linked functions verified; real signed-in apply/update remains blocked by unavailable external Supabase session.
+
+- [x] Add Undo/Redo of the last applied layout inside Layouts; keep each card's own logo when layouts apply or sync; stop gradient text turning into yellow bars after a theme change without refresh. 72 focused tests pass; database backup/undo/redo round-trip verified in a rolled-back run; real signed-in tap on the published site unverified.
+- [x] Restore the July 13 uploaded logo on tagex.app/carl-tamayao (user's choice).

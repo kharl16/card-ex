@@ -283,7 +283,9 @@ export default function RiderHeader({
               <h1
                 className="text-xl sm:text-2xl font-bold tracking-tight"
                 style={{
-                  background: `linear-gradient(135deg, ${lighterPrimary}, #ffffff)`,
+                  // backgroundImage, not the background shorthand: re-setting the shorthand on a
+                  // theme change resets background-clip and paints the text as a solid bar.
+                  backgroundImage: `linear-gradient(135deg, ${lighterPrimary}, #ffffff)`,
                   WebkitBackgroundClip: "text",
                   WebkitTextFillColor: "transparent",
                   backgroundClip: "text",
