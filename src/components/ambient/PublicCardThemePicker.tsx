@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Loader2, Palette } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -15,12 +15,21 @@ import { cn } from "@/lib/utils";
 interface Props {
   card: Tables<"cards">;
   onSaved: (card: Tables<"cards">) => void;
+  /** The Actual Card's pull-down can open this dialog without a second visible button. */
+  hideTrigger?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
-export default function PublicCardThemePicker({ card, onSaved }: Props) {
+export default function PublicCardThemePicker({ card, onSaved, hideTrigger = false, open: controlledOpen, onOpenChange }: Props) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = (value: boolean) => {
+    onOpenChange?.(value);
+    if (controlledOpen === undefined) setUncontrolledOpen(value);
+  };
   const [pendingChoice, setPendingChoice] = useState<AmbientThemeId | null>(null);
   const saving = useRef(false);
   const selected = getCardAmbientTheme(getActiveTheme(card.theme as unknown as CardTheme));
@@ -33,12 +42,16 @@ export default function PublicCardThemePicker({ card, onSaved }: Props) {
     },
     onSettled: () => { saving.current = false; setPendingChoice(null); },
   });
+  const resetMutation = mutation.reset;
+  useEffect(() => {
+    if (open) resetMutation();
+  }, [open, resetMutation]);
   if (!user || user.id !== card.user_id) return null;
 
   return <>
-    <Button variant="outline" className="h-auto min-h-[72px] min-w-0 flex-col gap-1.5 whitespace-normal rounded-xl border-primary/40 bg-primary/5 px-1 py-3 text-xs sm:min-h-11 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm" onClick={() => { mutation.reset(); setOpen(true); }}>
+    {!hideTrigger && <Button variant="outline" className="h-auto min-h-[72px] min-w-0 flex-col gap-1.5 whitespace-normal rounded-xl border-primary/40 bg-primary/5 px-1 py-3 text-xs sm:min-h-11 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm" onClick={() => setOpen(true)}>
       <Palette className="h-4 w-4" aria-hidden />Change theme
-    </Button>
+    </Button>}
     <Dialog open={open} onOpenChange={value => { if (!saving.current) setOpen(value); }}>
       <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border-primary/50 sm:max-w-xl">
         <DialogHeader className="pr-10 text-left">

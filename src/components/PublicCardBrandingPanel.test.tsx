@@ -14,12 +14,26 @@ vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect()
 afterEach(cleanup);
 beforeEach(() => { vi.clearAllMocks(); state.user = { id: "owner" }; state.isSuperAdmin = false; });
 
+const openCardOptions = () => fireEvent.keyDown(screen.getByRole("button", { name: "Card options" }), { key: "ArrowDown" });
+
+it("keeps the owner actions hidden until the Card options pull-down opens", () => {
+  render(<MemoryRouter><PublicCardBrandingPanel card={card} onSaved={vi.fn()} /></MemoryRouter>);
+  expect(screen.queryByRole("menuitem", { name: "Change theme" })).toBeNull();
+  expect(screen.queryByRole("menuitem", { name: "Edit branding" })).toBeNull();
+  expect(screen.queryByRole("menuitem", { name: "Layouts" })).toBeNull();
+  openCardOptions();
+  expect(screen.getByRole("menuitem", { name: "Change theme" })).toBeVisible();
+  expect(screen.getByRole("menuitem", { name: "Edit branding" })).toBeVisible();
+  expect(screen.getByRole("menuitem", { name: "Layouts" })).toBeVisible();
+});
+
 it("saves all three edited values and passes persisted branding back to the public card", async () => {
   const saved = { ...card, title: "Director", company: "Tagex", bio: "My real branding" };
   state.save.mockResolvedValue(saved);
   const onSaved = vi.fn();
   render(<MemoryRouter><PublicCardBrandingPanel card={card} onSaved={onSaved} /></MemoryRouter>);
-  fireEvent.click(screen.getByRole("button", { name: "Edit branding" }));
+  openCardOptions();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Edit branding" }));
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Director" } });
   fireEvent.change(screen.getByLabelText("Subtitle / company"), { target: { value: "Tagex" } });
   fireEvent.change(screen.getByLabelText("Description / bio"), { target: { value: "My real branding" } });
@@ -32,7 +46,8 @@ it("lets a super admin confirm branding for every member's card", async () => {
   state.isSuperAdmin = true;
   state.save.mockResolvedValue(card);
   render(<MemoryRouter><PublicCardBrandingPanel card={card} onSaved={vi.fn()} /></MemoryRouter>);
-  fireEvent.click(screen.getByRole("button", { name: "Edit branding" }));
+  openCardOptions();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Edit branding" }));
   fireEvent.click(screen.getByLabelText("Apply to every member's card"));
   fireEvent.click(screen.getByRole("button", { name: "Save branding" }));
   expect(state.save).not.toHaveBeenCalled();
@@ -44,7 +59,8 @@ it("retains unsaved changes for a retry after a failed save", async () => {
   state.save.mockRejectedValue(new Error("Offline"));
   const onSaved = vi.fn();
   render(<MemoryRouter><PublicCardBrandingPanel card={card} onSaved={onSaved} /></MemoryRouter>);
-  fireEvent.click(screen.getByRole("button", { name: "Edit branding" }));
+  openCardOptions();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Edit branding" }));
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Director" } });
   fireEvent.click(screen.getByRole("button", { name: "Save branding" }));
   await waitFor(() => expect(state.save).toHaveBeenCalledTimes(1));

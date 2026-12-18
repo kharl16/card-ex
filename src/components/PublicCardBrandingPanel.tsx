@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Loader2, Pencil, Save, LayoutTemplate } from "lucide-react";
+import { ChevronDown, Loader2, Pencil, Save, LayoutTemplate, Palette, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,6 +25,7 @@ interface Props {
 export default function PublicCardBrandingPanel({ card, onSaved }: Props) {
   const { user, isSuperAdmin } = useAuth();
   const [open, setOpen] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
   const [layoutsOpen, setLayoutsOpen] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -57,16 +59,25 @@ export default function PublicCardBrandingPanel({ card, onSaved }: Props) {
   return <>
     <section aria-label="Card owner controls" className="space-y-3 border-b border-primary/30 bg-background/80 px-4 pb-4 pt-[calc(5rem+env(safe-area-inset-top))]">
       <span className="block text-sm font-semibold tracking-wide text-primary">{card.user_id === user?.id ? "Your card" : "Super admin editing"}</span>
-      <div className={`grid gap-2 ${card.user_id === user?.id ? "grid-cols-3" : "grid-cols-2"}`}>
-      <PublicCardThemePicker card={card} onSaved={onSaved} />
-      <Button variant="outline" className="h-auto min-h-[72px] min-w-0 flex-col gap-1.5 whitespace-normal rounded-xl px-1 py-3 text-xs sm:min-h-11 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm" onClick={() => {
-        setBranding({ title: card.title ?? "", subtitle: card.company ?? "", description: card.bio ?? "" });
-        setScope("card");
-        setError(null);
-        setOpen(true);
-      }}><Pencil className="h-4 w-4" />Edit branding</Button>
-      {card.user_id === user?.id ? <Button variant="outline" className="h-auto min-h-[72px] min-w-0 flex-col gap-1.5 whitespace-normal rounded-xl px-1 py-3 text-xs sm:min-h-11 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm" onClick={() => setLayoutsOpen(true)}><LayoutTemplate className="h-4 w-4" />Layouts</Button> : <Button asChild variant="outline" className="h-auto min-h-[72px] min-w-0 flex-col gap-1.5 whitespace-normal rounded-xl px-1 py-3 text-xs sm:min-h-11 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"><Link to="/dashboard/layout-templates"><LayoutTemplate className="h-4 w-4" />Layouts</Link></Button>}
-      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" className="group h-11 w-full justify-between rounded-xl border-primary/40 bg-primary/5 px-4 text-sm">
+            <span className="flex items-center gap-2"><SlidersHorizontal className="h-4 w-4" aria-hidden />Card options</span>
+            <ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="center" sideOffset={8} className="w-[calc(100vw-2rem)] max-w-sm rounded-xl border-primary/40 p-2">
+          {card.user_id === user?.id && <DropdownMenuItem className="min-h-11 cursor-pointer gap-3 rounded-lg px-3 text-sm" onSelect={() => setThemeOpen(true)}><Palette className="h-4 w-4" aria-hidden />Change theme</DropdownMenuItem>}
+          <DropdownMenuItem className="min-h-11 cursor-pointer gap-3 rounded-lg px-3 text-sm" onSelect={() => {
+            setBranding({ title: card.title ?? "", subtitle: card.company ?? "", description: card.bio ?? "" });
+            setScope("card");
+            setError(null);
+            setOpen(true);
+          }}><Pencil className="h-4 w-4" aria-hidden />Edit branding</DropdownMenuItem>
+          {card.user_id === user?.id ? <DropdownMenuItem className="min-h-11 cursor-pointer gap-3 rounded-lg px-3 text-sm" onSelect={() => setLayoutsOpen(true)}><LayoutTemplate className="h-4 w-4" aria-hidden />Layouts</DropdownMenuItem> : <DropdownMenuItem asChild className="min-h-11 cursor-pointer gap-3 rounded-lg px-3 text-sm"><Link to="/dashboard/layout-templates"><LayoutTemplate className="h-4 w-4" aria-hidden />Layouts</Link></DropdownMenuItem>}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {card.user_id === user?.id && <PublicCardThemePicker card={card} onSaved={onSaved} hideTrigger open={themeOpen} onOpenChange={setThemeOpen} />}
     </section>
     {layoutsOpen && <ChangeTemplateDialog card={card} open={layoutsOpen} onOpenChange={setLayoutsOpen} onApplied={() => {
       void (async () => {

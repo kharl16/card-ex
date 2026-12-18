@@ -13,7 +13,8 @@ interface FloatingTagexButtonProps {
   containerRef?: React.RefObject<HTMLElement>;
 }
 
-const STORAGE_KEY_DEFAULT = "tagex_fab_pos_v5";
+// v6 restores the smaller pill to its centered default once; later drags are still remembered.
+const STORAGE_KEY_DEFAULT = "tagex_fab_pos_v6";
 const EDGE_PADDING = 12;
 const DRAG_THRESHOLD = 6; // px before considered a drag (suppress click)
 // Small gap below the cover photo so the pill sits just under the bottom border
@@ -34,7 +35,9 @@ const getDefaultPos = (width: number, height: number) => {
   const x = Math.max(EDGE_PADDING, (window.innerWidth - width) / 2);
   const coverBottom = getCoverBottom();
   const fallback = isMobile ? 230 : 280;
-  const y = coverBottom != null ? coverBottom + COVER_CLEARANCE : fallback;
+  const desiredY = coverBottom != null ? coverBottom + COVER_CLEARANCE : fallback;
+  // Short landscape screens otherwise put the default pill over the fixed Save Contact bar.
+  const y = Math.min(desiredY, window.innerHeight - height - 80);
   return clampPos(x, y, width, height);
 };
 
@@ -42,17 +45,16 @@ const clampPos = (x: number, y: number, width: number, height: number) =>
   clampToSafeViewport(x, y, width, height, EDGE_PADDING);
 
 const pillClasses = [
-  "inline-flex items-center gap-1.5",
+  "inline-flex items-center gap-1",
   "min-w-fit",
   "rounded-full",
   "bg-card/80 backdrop-blur-xl",
   "border border-[hsl(var(--primary))]",
   "relative overflow-visible",
-  "min-h-11 pl-1.5 pr-3 py-1",
-  "text-xs font-semibold",
+  "h-9 pl-1 pr-2.5",
+  "text-[11px] font-semibold",
   "text-[hsl(var(--primary))]",
   "select-none",
-  "group",
 ].join(" ");
 
 const PillContent = ({ isDragging = false }: { isDragging?: boolean }) => (
@@ -64,11 +66,11 @@ const PillContent = ({ isDragging = false }: { isDragging?: boolean }) => (
         aria-hidden="true"
       />
     )}
-    <span className="flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-[hsl(var(--primary))]/10 ring-1 ring-[hsl(var(--primary))]/40">
-      <img src={CardExLogo} alt="" className="h-3.5 w-3.5 object-contain" />
+    <span className="flex h-4 w-4 items-center justify-center overflow-hidden rounded-full bg-[hsl(var(--primary))]/10 ring-1 ring-[hsl(var(--primary))]/40">
+      <img src={CardExLogo} alt="" className="h-3 w-3 object-contain" />
     </span>
     <span className="whitespace-nowrap tracking-wide">Tools Vault</span>
-    <ExternalLink className="h-3 w-3 opacity-70 group-hover:opacity-100 transition-opacity" />
+    <ExternalLink className="h-2.5 w-2.5 opacity-70 group-hover:opacity-100 transition-opacity" />
   </>
 );
 
@@ -157,7 +159,9 @@ export default function FloatingTagexButton({
     if (isPreview) return;
     const onResize = () => {
       const currentSize = measureSize();
-      setPos((p) => (p ? clampPos(p.x, p.y, currentSize.width, currentSize.height) : getDefaultPos(currentSize.width, currentSize.height)));
+      let hasDraggedPosition = false;
+      try { hasDraggedPosition = !!localStorage.getItem(storageKey); } catch {}
+      setPos((p) => (hasDraggedPosition && p ? clampPos(p.x, p.y, currentSize.width, currentSize.height) : getDefaultPos(currentSize.width, currentSize.height)));
     };
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", onResize);
@@ -167,7 +171,7 @@ export default function FloatingTagexButton({
       window.removeEventListener("orientationchange", onResize);
       window.visualViewport?.removeEventListener("resize", onResize);
     };
-  }, [measureSize, isPreview]);
+  }, [measureSize, isPreview, storageKey]);
 
   const persist = useCallback(
     (next: { x: number; y: number }) => {
@@ -281,11 +285,12 @@ export default function FloatingTagexButton({
         transition: dragging ? "none" : "transform 150ms ease, box-shadow 150ms ease, opacity 150ms ease",
         opacity: visible ? 1 : 0,
         pointerEvents: visible ? "auto" : "none",
-        boxShadow: "0 0 10px hsl(var(--primary) / 0.25), inset 0 0 4px hsl(var(--primary) / 0.06)",
       }}
-      className={["z-40", pillClasses, "hover:scale-105", "active:scale-95"].join(" ")}
+      className="group z-40 inline-flex min-h-11 min-w-11 select-none items-center justify-center rounded-full hover:scale-105 active:scale-95"
     >
-      <PillContent isDragging={dragging} />
+      <span className={pillClasses} style={{ boxShadow: "0 0 10px hsl(var(--primary) / 0.25), inset 0 0 4px hsl(var(--primary) / 0.06)" }}>
+        <PillContent isDragging={dragging} />
+      </span>
       <span className="sr-only">Opens in a new tab</span>
     </a>
   );
