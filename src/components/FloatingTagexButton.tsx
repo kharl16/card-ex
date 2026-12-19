@@ -143,12 +143,15 @@ export default function FloatingTagexButton({
       }
     } catch {}
     // Cover image may still be loading — recompute shortly after mount.
-    setPos(getDefaultPos(currentSize.width, currentSize.height));
+    setPos((p) => p ? clampPos(p.x, p.y, currentSize.width, currentSize.height) : getDefaultPos(currentSize.width, currentSize.height));
     setVisible(true);
+    const initialScrollY = window.scrollY;
     const id = window.setTimeout(() => {
       try {
         if (localStorage.getItem(storageKey)) return;
       } catch {}
+      // A late cover measurement must not reposition a fixed control after scrolling.
+      if (window.scrollY !== initialScrollY) return;
       setPos(getDefaultPos(currentSize.width, currentSize.height));
     }, 500);
     return () => window.clearTimeout(id);
@@ -159,9 +162,8 @@ export default function FloatingTagexButton({
     if (isPreview) return;
     const onResize = () => {
       const currentSize = measureSize();
-      let hasDraggedPosition = false;
-      try { hasDraggedPosition = !!localStorage.getItem(storageKey); } catch {}
-      setPos((p) => (hasDraggedPosition && p ? clampPos(p.x, p.y, currentSize.width, currentSize.height) : getDefaultPos(currentSize.width, currentSize.height)));
+      // Toolbar/keyboard resizes must not re-anchor to the scrolled cover.
+      setPos((p) => p ? clampPos(p.x, p.y, currentSize.width, currentSize.height) : getDefaultPos(currentSize.width, currentSize.height));
     };
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", onResize);
@@ -171,7 +173,7 @@ export default function FloatingTagexButton({
       window.removeEventListener("orientationchange", onResize);
       window.visualViewport?.removeEventListener("resize", onResize);
     };
-  }, [measureSize, isPreview, storageKey]);
+  }, [measureSize, isPreview]);
 
   const persist = useCallback(
     (next: { x: number; y: number }) => {
