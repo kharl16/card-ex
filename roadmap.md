@@ -96,3 +96,5 @@
 
 - [x] Add Undo/Redo of the last applied layout inside Layouts; keep each card's own logo when layouts apply or sync; stop gradient text turning into yellow bars after a theme change without refresh. 72 focused tests pass; database backup/undo/redo round-trip verified in a rolled-back run; real signed-in tap on the published site unverified.
 - [x] Restore the July 13 uploaded logo on tagex.app/carl-tamayao (user's choice).
+
+- [x] Replace Card options drop-down with a compact swipe-down handle and top panel; touch swipe, tap, outside close and all three actions passed portrait/landscape phone and laptop fixtures; 10 focused tests pass. Real signed-in published check remains unavailable for the user-managed account.

@@ -14,17 +14,17 @@ vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect()
 afterEach(cleanup);
 beforeEach(() => { vi.clearAllMocks(); state.user = { id: "owner" }; state.isSuperAdmin = false; });
 
-const openCardOptions = () => fireEvent.keyDown(screen.getByRole("button", { name: "Card options" }), { key: "ArrowDown" });
+const openCardOptions = () => fireEvent.click(screen.getByRole("button", { name: /^Card options$/ }));
 
-it("keeps the owner actions hidden until the Card options pull-down opens", () => {
+it("keeps the owner actions hidden until the Card options swipe panel opens", () => {
   render(<MemoryRouter><PublicCardBrandingPanel card={card} onSaved={vi.fn()} /></MemoryRouter>);
-  expect(screen.queryByRole("menuitem", { name: "Change theme" })).toBeNull();
-  expect(screen.queryByRole("menuitem", { name: "Edit branding" })).toBeNull();
-  expect(screen.queryByRole("menuitem", { name: "Layouts" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Change theme" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Edit branding" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Layouts" })).toBeNull();
   openCardOptions();
-  expect(screen.getByRole("menuitem", { name: "Change theme" })).toBeVisible();
-  expect(screen.getByRole("menuitem", { name: "Edit branding" })).toBeVisible();
-  expect(screen.getByRole("menuitem", { name: "Layouts" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Change theme" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Edit branding" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Layouts" })).toBeVisible();
 });
 
 it("saves all three edited values and passes persisted branding back to the public card", async () => {
@@ -33,7 +33,7 @@ it("saves all three edited values and passes persisted branding back to the publ
   const onSaved = vi.fn();
   render(<MemoryRouter><PublicCardBrandingPanel card={card} onSaved={onSaved} /></MemoryRouter>);
   openCardOptions();
-  fireEvent.click(screen.getByRole("menuitem", { name: "Edit branding" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit branding" }));
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Director" } });
   fireEvent.change(screen.getByLabelText("Subtitle / company"), { target: { value: "Tagex" } });
   fireEvent.change(screen.getByLabelText("Description / bio"), { target: { value: "My real branding" } });
@@ -47,7 +47,7 @@ it("lets a super admin confirm branding for every member's card", async () => {
   state.save.mockResolvedValue(card);
   render(<MemoryRouter><PublicCardBrandingPanel card={card} onSaved={vi.fn()} /></MemoryRouter>);
   openCardOptions();
-  fireEvent.click(screen.getByRole("menuitem", { name: "Edit branding" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit branding" }));
   fireEvent.click(screen.getByLabelText("Apply to every member's card"));
   fireEvent.click(screen.getByRole("button", { name: "Save branding" }));
   expect(state.save).not.toHaveBeenCalled();
@@ -60,10 +60,24 @@ it("retains unsaved changes for a retry after a failed save", async () => {
   const onSaved = vi.fn();
   render(<MemoryRouter><PublicCardBrandingPanel card={card} onSaved={onSaved} /></MemoryRouter>);
   openCardOptions();
-  fireEvent.click(screen.getByRole("menuitem", { name: "Edit branding" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit branding" }));
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Director" } });
   fireEvent.click(screen.getByRole("button", { name: "Save branding" }));
   await waitFor(() => expect(state.save).toHaveBeenCalledTimes(1));
   await waitFor(() => expect(screen.getByLabelText("Title")).toHaveValue("Director"));
   expect(onSaved).not.toHaveBeenCalled();
+});
+
+it("tucks the actions away when the close handle is tapped", () => {
+  render(<MemoryRouter><PublicCardBrandingPanel card={card} onSaved={vi.fn()} /></MemoryRouter>);
+  openCardOptions();
+  fireEvent.click(screen.getByRole("button", { name: "Swipe up to close card options" }));
+  expect(screen.queryByRole("button", { name: "Edit branding" })).toBeNull();
+  expect(screen.getByRole("button", { name: /^Card options$/ })).toHaveAttribute("aria-expanded", "false");
+});
+
+it("never shows private card controls to unrelated visitors", () => {
+  state.user = { id: "visitor" };
+  render(<MemoryRouter><PublicCardBrandingPanel card={card} onSaved={vi.fn()} /></MemoryRouter>);
+  expect(screen.queryByRole("button", { name: "Card options" })).toBeNull();
 });

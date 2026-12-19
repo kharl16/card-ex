@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronDown, Loader2, Pencil, Save, LayoutTemplate, Palette, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,6 +26,9 @@ export default function PublicCardBrandingPanel({ card, onSaved }: Props) {
   const { user, isSuperAdmin } = useAuth();
   const [open, setOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const gestureStart = useRef<{ x: number; y: number } | null>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const [layoutsOpen, setLayoutsOpen] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -57,28 +60,80 @@ export default function PublicCardBrandingPanel({ card, onSaved }: Props) {
   };
 
   return <>
-    <section aria-label="Card owner controls" className="space-y-3 border-b border-primary/30 bg-background/80 px-4 pb-4 pt-[calc(5rem+env(safe-area-inset-top))]">
-      <span className="block text-sm font-semibold tracking-wide text-primary">{card.user_id === user?.id ? "Your card" : "Super admin editing"}</span>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="group h-11 w-full justify-between rounded-xl border-primary/40 bg-primary/5 px-4 text-sm">
-            <span className="flex items-center gap-2"><SlidersHorizontal className="h-4 w-4" aria-hidden />Card options</span>
-            <ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="center" sideOffset={8} className="w-[calc(100vw-2rem)] max-w-sm rounded-xl border-primary/40 p-2">
-          {card.user_id === user?.id && <DropdownMenuItem className="min-h-11 cursor-pointer gap-3 rounded-lg px-3 text-sm" onSelect={() => setThemeOpen(true)}><Palette className="h-4 w-4" aria-hidden />Change theme</DropdownMenuItem>}
-          <DropdownMenuItem className="min-h-11 cursor-pointer gap-3 rounded-lg px-3 text-sm" onSelect={() => {
+    <section aria-label="Card owner controls" className="pointer-events-none fixed inset-x-0 top-[env(safe-area-inset-top)] z-40 mx-auto flex max-w-2xl justify-start px-[max(1rem,env(safe-area-inset-left))]">
+      <Button
+        variant="outline"
+        aria-label="Card options"
+        aria-expanded={optionsOpen}
+        aria-haspopup="dialog"
+        aria-controls="card-options-panel"
+        className="pointer-events-auto min-h-11 touch-none select-none gap-1.5 rounded-b-2xl rounded-t-none border-primary/40 bg-background/95 px-3 text-xs text-primary shadow-lg backdrop-blur-xl"
+        onPointerDown={event => {
+          gestureStart.current = { x: event.clientX, y: event.clientY };
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+        }}
+        onPointerUp={event => {
+          const start = gestureStart.current;
+          gestureStart.current = null;
+          if (start && event.clientY - start.y >= 24 && Math.abs(event.clientY - start.y) > Math.abs(event.clientX - start.x)) setOptionsOpen(true);
+        }}
+        onPointerCancel={() => { gestureStart.current = null; }}
+        onClick={() => setOptionsOpen(true)}
+      >
+        <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />Options<ChevronDown className="h-3.5 w-3.5" aria-hidden />
+      </Button>
+    </section>
+    <Sheet open={optionsOpen} onOpenChange={setOptionsOpen}>
+      <SheetContent
+        id="card-options-panel"
+        side="top"
+        className="mx-auto max-h-[85dvh] max-w-2xl overflow-y-auto rounded-b-3xl border-primary/40 bg-background/95 px-5 pb-2 pt-[calc(1.5rem+env(safe-area-inset-top))] backdrop-blur-xl motion-reduce:animate-none motion-reduce:transition-none [&>button:last-child]:right-[max(0.75rem,env(safe-area-inset-right))] [&>button:last-child]:top-[calc(0.75rem+env(safe-area-inset-top))]"
+        onTouchStart={event => {
+          const touch = event.touches[0];
+          touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+        }}
+        onTouchEnd={event => {
+          const start = touchStart.current;
+          const touch = event.changedTouches[0];
+          touchStart.current = null;
+          if (start && touch && start.y - touch.clientY >= 32 && start.y - touch.clientY > Math.abs(start.x - touch.clientX)) setOptionsOpen(false);
+        }}
+        onTouchCancel={() => { touchStart.current = null; }}
+      >
+        <SheetHeader className="pr-12 text-left">
+          <SheetTitle className="text-primary">{card.user_id === user?.id ? "Your card" : "Super admin editing"}</SheetTitle>
+          <SheetDescription>Choose an action. Swipe up or tap outside to tuck away.</SheetDescription>
+        </SheetHeader>
+        <div className="mt-4 grid gap-2">
+          {card.user_id === user?.id && <Button variant="outline" className="min-h-11 justify-start gap-3 rounded-xl border-primary/30" onClick={() => { setOptionsOpen(false); setThemeOpen(true); }}><Palette className="h-4 w-4" aria-hidden />Change theme</Button>}
+          <Button variant="outline" className="min-h-11 justify-start gap-3 rounded-xl border-primary/30" onClick={() => {
+            setOptionsOpen(false);
             setBranding({ title: card.title ?? "", subtitle: card.company ?? "", description: card.bio ?? "" });
             setScope("card");
             setError(null);
             setOpen(true);
-          }}><Pencil className="h-4 w-4" aria-hidden />Edit branding</DropdownMenuItem>
-          {card.user_id === user?.id ? <DropdownMenuItem className="min-h-11 cursor-pointer gap-3 rounded-lg px-3 text-sm" onSelect={() => setLayoutsOpen(true)}><LayoutTemplate className="h-4 w-4" aria-hidden />Layouts</DropdownMenuItem> : <DropdownMenuItem asChild className="min-h-11 cursor-pointer gap-3 rounded-lg px-3 text-sm"><Link to="/dashboard/layout-templates"><LayoutTemplate className="h-4 w-4" aria-hidden />Layouts</Link></DropdownMenuItem>}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {card.user_id === user?.id && <PublicCardThemePicker card={card} onSaved={onSaved} hideTrigger open={themeOpen} onOpenChange={setThemeOpen} />}
-    </section>
+          }}><Pencil className="h-4 w-4" aria-hidden />Edit branding</Button>
+          {card.user_id === user?.id ? <Button variant="outline" className="min-h-11 justify-start gap-3 rounded-xl border-primary/30" onClick={() => { setOptionsOpen(false); setLayoutsOpen(true); }}><LayoutTemplate className="h-4 w-4" aria-hidden />Layouts</Button> : <Button asChild variant="outline" className="min-h-11 justify-start gap-3 rounded-xl border-primary/30"><Link to="/dashboard/layout-templates" onClick={() => setOptionsOpen(false)}><LayoutTemplate className="h-4 w-4" aria-hidden />Layouts</Link></Button>}
+        </div>
+        <Button
+          variant="ghost"
+          aria-label="Swipe up to close card options"
+          className="mt-1 min-h-11 w-full touch-none select-none"
+          onPointerDown={event => {
+            gestureStart.current = { x: event.clientX, y: event.clientY };
+            event.currentTarget.setPointerCapture?.(event.pointerId);
+          }}
+          onPointerUp={event => {
+            const start = gestureStart.current;
+            gestureStart.current = null;
+            if (start && start.y - event.clientY >= 24 && start.y - event.clientY > Math.abs(start.x - event.clientX)) setOptionsOpen(false);
+          }}
+          onPointerCancel={() => { gestureStart.current = null; }}
+          onClick={() => setOptionsOpen(false)}
+        ><span aria-hidden className="h-1 w-12 rounded-full bg-primary/60" /></Button>
+      </SheetContent>
+    </Sheet>
+    {card.user_id === user?.id && <PublicCardThemePicker card={card} onSaved={onSaved} hideTrigger open={themeOpen} onOpenChange={setThemeOpen} />}
     {layoutsOpen && <ChangeTemplateDialog card={card} open={layoutsOpen} onOpenChange={setLayoutsOpen} onApplied={() => {
       void (async () => {
         const { data, error } = await supabase.from("cards").select("*").eq("id", card.id).single();
