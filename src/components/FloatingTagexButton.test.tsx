@@ -1,6 +1,7 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import FloatingTagexButton from "./FloatingTagexButton";
+import { supabase } from "@/integrations/supabase/client";
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke: vi.fn() } } }));
 
@@ -67,4 +68,14 @@ it("preserves a saved drag position during viewport changes", () => {
   coverBottom = -350;
   act(() => viewport.dispatchEvent(new Event("resize")));
   expect(button()).toHaveStyle({ left: "50px", top: "240px" });
+});
+it("renders a static panel link and keeps its existing dashboard tracking", () => {
+  vi.mocked(supabase.functions.invoke).mockResolvedValue({ data: null, error: null });
+  render(<FloatingTagexButton variant="panel" cardId="card-1" />);
+  const link = screen.getByRole("link", { name: /Tools Vault/ });
+  expect(link).toHaveAttribute("href", "/dashboard");
+  expect(link).toHaveAttribute("target", "_blank");
+  expect(link.style.position).toBe("");
+  fireEvent.click(link);
+  expect(supabase.functions.invoke).toHaveBeenCalledWith("track-card-event", { body: { card_id: "card-1", kind: "cta_click" } });
 });

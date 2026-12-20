@@ -9,7 +9,7 @@ interface FloatingTagexButtonProps {
   cardId?: string;
   storageKey?: string;
   /** Render statically inside a preview container instead of fixed to the viewport */
-  variant?: "fixed" | "preview";
+  variant?: "fixed" | "preview" | "panel";
   containerRef?: React.RefObject<HTMLElement>;
 }
 
@@ -90,6 +90,7 @@ export default function FloatingTagexButton({
   const dragStateRef = useRef<{ startX: number; startY: number; origX: number; origY: number; moved: boolean } | null>(null);
 
   const isPreview = variant === "preview";
+  const isPanel = variant === "panel";
 
   // Measure the rendered pill size whenever it is in the DOM
   const measureSize = useCallback(() => {
@@ -129,7 +130,7 @@ export default function FloatingTagexButton({
 
   // Hydrate position from localStorage / defaults after the first paint.
   useEffect(() => {
-    if (isPreview) return;
+    if (isPreview || isPanel) return;
     const currentSize = measureSize();
     try {
       const raw = localStorage.getItem(storageKey);
@@ -155,11 +156,11 @@ export default function FloatingTagexButton({
       setPos(getDefaultPos(currentSize.width, currentSize.height));
     }, 500);
     return () => window.clearTimeout(id);
-  }, [storageKey, measureSize, isPreview]);
+  }, [storageKey, measureSize, isPreview, isPanel]);
 
   // Re-clamp and re-measure on resize / orientation change
   useEffect(() => {
-    if (isPreview) return;
+    if (isPreview || isPanel) return;
     const onResize = () => {
       const currentSize = measureSize();
       // Toolbar/keyboard resizes must not re-anchor to the scrolled cover.
@@ -173,7 +174,7 @@ export default function FloatingTagexButton({
       window.removeEventListener("orientationchange", onResize);
       window.visualViewport?.removeEventListener("resize", onResize);
     };
-  }, [measureSize, isPreview]);
+  }, [measureSize, isPreview, isPanel]);
 
   const persist = useCallback(
     (next: { x: number; y: number }) => {
@@ -235,6 +236,15 @@ export default function FloatingTagexButton({
         .catch((err) => console.error("Failed to track tagex CTA click:", err));
     }
   };
+
+  if (isPanel) {
+    return <a href={href} target="_blank" rel="noopener noreferrer" onClick={handleClick}
+      className="flex min-h-12 items-center gap-3 rounded-xl border border-primary/30 px-4 text-sm font-semibold text-primary hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <img src={CardExLogo} alt="" className="h-5 w-5 object-contain" />
+      Tools Vault<ExternalLink className="ml-auto h-4 w-4" aria-hidden />
+      <span className="sr-only">Opens in a new tab</span>
+    </a>;
+  }
 
   if (isPreview) {
     return (

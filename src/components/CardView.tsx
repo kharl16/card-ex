@@ -125,6 +125,8 @@ interface CardViewProps {
   showQRCode?: boolean;
   /** If true, shows the vCard download buttons */
   showVCardButtons?: boolean;
+  /** PublicCard consolidates installation into its top panel. */
+  showInstallControl?: boolean;
   /** Public card URL for sharing - must be https://tagex.app/c/{slug}, never editor URL */
   publicCardUrl?: string;
   /** Owner's referral code, used by the in-card Share button */
@@ -257,6 +259,7 @@ export default function CardView({
   isInteractive = false,
   showQRCode = false,
   showVCardButtons = false,
+  showInstallControl = true,
   publicCardUrl,
   referralCode,
   bottomAction,
@@ -857,7 +860,7 @@ export default function CardView({
 
       {isInteractive && publicCardUrl && !shareDialogOpen && (
         <>
-          <AddToHomeScreenButton label="Install Card-Ex" floating />
+          {showInstallControl && <AddToHomeScreenButton label="Install Card-Ex" floating />}
           <DraggableShareFab onClick={() => setShareDialogOpen(true)} />
         </>
       )}

@@ -98,3 +98,5 @@
 - [x] Restore the July 13 uploaded logo on tagex.app/carl-tamayao (user's choice).
 
 - [x] Replace Card options drop-down with a compact swipe-down handle and top panel; touch swipe, tap, outside close and all three actions passed portrait/landscape phone and laptop fixtures; 10 focused tests pass. Real signed-in published check remains unavailable for the user-managed account.
+
+- [x] Consolidate Actual Card controls under a top-center arrow clear of the cover; public swipe, tap, outside close and installation guidance passed on iPhone/Android portrait/landscape and laptop. Owner/admin permissions and existing control behavior covered by focused tests; real signed-in published check unavailable.

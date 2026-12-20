@@ -12,7 +12,7 @@ vi.mock("@/lib/cardBranding", async original => ({ ...await original<typeof impo
 const card = { id: "card-1", user_id: "owner", full_name: "Carlomagno", title: "Old title", company: "Old subtitle", bio: "Old description" } as Tables<"cards">;
 vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
 afterEach(cleanup);
-beforeEach(() => { vi.clearAllMocks(); state.user = { id: "owner" }; state.isSuperAdmin = false; });
+beforeEach(() => { window.dispatchEvent(new Event("beforeinstallprompt", { cancelable: true })); vi.clearAllMocks(); state.user = { id: "owner" }; state.isSuperAdmin = false; });
 
 const openCardOptions = () => fireEvent.click(screen.getByRole("button", { name: /^Card options$/ }));
 
@@ -79,5 +79,28 @@ it("tucks the actions away when the close handle is tapped", () => {
 it("never shows private card controls to unrelated visitors", () => {
   state.user = { id: "visitor" };
   render(<MemoryRouter><PublicCardBrandingPanel card={card} onSaved={vi.fn()} /></MemoryRouter>);
-  expect(screen.queryByRole("button", { name: "Card options" })).toBeNull();
+  openCardOptions();
+  expect(screen.getByRole("link", { name: /Tools Vault/ })).toHaveAttribute("href", "/dashboard");
+  expect(screen.getByRole("button", { name: "Install Card-Ex" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Change theme" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Edit branding" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Layouts" })).toBeNull();
+});
+
+it("keeps install hidden when the browser confirms installation inside the panel", () => {
+  render(<MemoryRouter><PublicCardBrandingPanel card={card} onSaved={vi.fn()} /></MemoryRouter>);
+  openCardOptions();
+  fireEvent(window, new Event("appinstalled"));
+  expect(screen.queryByRole("button", { name: "Install Card-Ex" })).toBeNull();
+  expect(screen.getByRole("link", { name: /Tools Vault/ })).toBeVisible();
+});
+
+it("keeps super-admin editing available without exposing owner-only theme changes", () => {
+  state.user = { id: "admin" };
+  state.isSuperAdmin = true;
+  render(<MemoryRouter><PublicCardBrandingPanel card={card} onSaved={vi.fn()} /></MemoryRouter>);
+  openCardOptions();
+  expect(screen.getByRole("button", { name: "Edit branding" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Layouts" })).toHaveAttribute("href", "/dashboard/layout-templates");
+  expect(screen.queryByRole("button", { name: "Change theme" })).toBeNull();
 });

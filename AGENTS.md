@@ -9,7 +9,7 @@
 - Keep public-card floating controls bounded to the centered card on wide screens, except Share, which may be dragged across the whole viewport on every screen (it still first appears at middle-right, beside the card's right edge), so it can always be moved out of the way.
 - Deliver gallery photos through the existing bounded image presets and warm decoded previews; retain originals for downloads so swiping does not fetch full-resolution raw uploads.
 - Optimize Resources preview photo replacements through the shared content-hashed uploader so new photos are compressed and immutable-cacheable.
-- Share the manifest-only installation control between dashboard and the floating Actual Card action, outside Share; never add offline caching for installation alone. Use current browser installation signals instead of a permanent storage flag so uninstall cannot strand the action hidden.
+- Share the manifest-only installation control between dashboard and the Actual Card top-arrow panel, outside Share; never add offline caching for installation alone. Use current browser installation signals instead of a permanent storage flag so uninstall cannot strand the action hidden.
 - Keep the Immersive showcase scroller at a fixed responsive height rather than a content-dependent maximum, so category navigation and search cannot shift the card content below it.
 - Keep the showcase scroll cue painted inside the carousel's existing bottom gap, with a strip height cancelled by an equal negative margin, so it can never add to the fixed carousel height.
 - Resolve video providers and embeds through the shared videoUtils module, so editor acceptance and all card playback views use the same URL rules.

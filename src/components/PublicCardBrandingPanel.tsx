@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, Loader2, Pencil, Save, LayoutTemplate, Palette, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, Loader2, Pencil, Save, LayoutTemplate, Palette } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -17,12 +17,16 @@ import PublicCardThemePicker from "@/components/ambient/PublicCardThemePicker";
 import { ChangeTemplateDialog } from "@/components/templates/ChangeTemplateDialog";
 import { supabase } from "@/integrations/supabase/client";
 
+import AddToHomeScreenButton from "@/components/AddToHomeScreenButton";
+import FloatingTagexButton from "@/components/FloatingTagexButton";
+
 interface Props {
   card: Tables<"cards">;
   onSaved: (card: Tables<"cards">) => void;
+  referralCode?: string | null;
 }
 
-export default function PublicCardBrandingPanel({ card, onSaved }: Props) {
+export default function PublicCardBrandingPanel({ card, onSaved, referralCode }: Props) {
   const { user, isSuperAdmin } = useAuth();
   const [open, setOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
@@ -35,7 +39,7 @@ export default function PublicCardBrandingPanel({ card, onSaved }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [scope, setScope] = useState<CardBrandingScope>("card");
   const [branding, setBranding] = useState({ title: "", subtitle: "", description: "" });
-  if (!canEditCardBranding(card.user_id, user?.id, isSuperAdmin)) return null;
+  const canEdit = canEditCardBranding(card.user_id, user?.id, isSuperAdmin);
 
   const performSave = async () => {
     if (!user || busy) return;
@@ -60,14 +64,14 @@ export default function PublicCardBrandingPanel({ card, onSaved }: Props) {
   };
 
   return <>
-    <section aria-label="Card owner controls" className="pointer-events-none fixed inset-x-0 top-[env(safe-area-inset-top)] z-40 mx-auto flex max-w-2xl justify-start px-[max(1rem,env(safe-area-inset-left))]">
+    <section aria-label="Card controls" className="pointer-events-none fixed inset-x-0 top-[env(safe-area-inset-top)] z-40 mx-auto flex max-w-2xl justify-center">
       <Button
         variant="outline"
         aria-label="Card options"
         aria-expanded={optionsOpen}
         aria-haspopup="dialog"
         aria-controls="card-options-panel"
-        className="pointer-events-auto min-h-11 touch-none select-none gap-1.5 rounded-b-2xl rounded-t-none border-primary/40 bg-background/95 px-3 text-xs text-primary shadow-lg backdrop-blur-xl"
+        className="pointer-events-auto h-11 w-14 touch-none select-none rounded-b-2xl rounded-t-none border-primary/40 bg-background/95 p-0 text-primary shadow-lg backdrop-blur-xl"
         onPointerDown={event => {
           gestureStart.current = { x: event.clientX, y: event.clientY };
           event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -80,7 +84,7 @@ export default function PublicCardBrandingPanel({ card, onSaved }: Props) {
         onPointerCancel={() => { gestureStart.current = null; }}
         onClick={() => setOptionsOpen(true)}
       >
-        <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />Options<ChevronDown className="h-3.5 w-3.5" aria-hidden />
+        <ChevronDown className="h-6 w-6" aria-hidden />
       </Button>
     </section>
     <Sheet open={optionsOpen} onOpenChange={setOptionsOpen}>
@@ -101,10 +105,13 @@ export default function PublicCardBrandingPanel({ card, onSaved }: Props) {
         onTouchCancel={() => { touchStart.current = null; }}
       >
         <SheetHeader className="pr-12 text-left">
-          <SheetTitle className="text-primary">{card.user_id === user?.id ? "Your card" : "Super admin editing"}</SheetTitle>
+          <SheetTitle className="text-primary">{canEdit ? (card.user_id === user?.id ? "Your card" : "Super admin editing") : "Card options"}</SheetTitle>
           <SheetDescription>Choose an action. Swipe up or tap outside to tuck away.</SheetDescription>
         </SheetHeader>
         <div className="mt-4 grid gap-2">
+          <FloatingTagexButton variant="panel" referralCode={referralCode} cardId={card.id} />
+          <AddToHomeScreenButton label="Install Card-Ex" variant="outline" />
+          {canEdit && <>
           {card.user_id === user?.id && <Button variant="outline" className="min-h-11 justify-start gap-3 rounded-xl border-primary/30" onClick={() => { setOptionsOpen(false); setThemeOpen(true); }}><Palette className="h-4 w-4" aria-hidden />Change theme</Button>}
           <Button variant="outline" className="min-h-11 justify-start gap-3 rounded-xl border-primary/30" onClick={() => {
             setOptionsOpen(false);
@@ -114,6 +121,7 @@ export default function PublicCardBrandingPanel({ card, onSaved }: Props) {
             setOpen(true);
           }}><Pencil className="h-4 w-4" aria-hidden />Edit branding</Button>
           {card.user_id === user?.id ? <Button variant="outline" className="min-h-11 justify-start gap-3 rounded-xl border-primary/30" onClick={() => { setOptionsOpen(false); setLayoutsOpen(true); }}><LayoutTemplate className="h-4 w-4" aria-hidden />Layouts</Button> : <Button asChild variant="outline" className="min-h-11 justify-start gap-3 rounded-xl border-primary/30"><Link to="/dashboard/layout-templates" onClick={() => setOptionsOpen(false)}><LayoutTemplate className="h-4 w-4" aria-hidden />Layouts</Link></Button>}
+          </>}
         </div>
         <Button
           variant="ghost"

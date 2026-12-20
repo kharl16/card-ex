@@ -12,7 +12,6 @@ import { fetchAdditionalContacts } from "@/lib/cardContacts";
 import { toHslTriplet } from "@/lib/color";
 import { Button } from "@/components/ui/button";
 import { Plus, Download, CalendarDays, Users, MapPin } from "lucide-react";
-import FloatingTagexButton from "@/components/FloatingTagexButton";
 import AIChatWidget from "@/components/ai/AIChatWidget";
 import AppointmentBookingDialog from "@/components/appointments/AppointmentBookingDialog";
 import { Link } from "react-router-dom";
@@ -288,8 +287,8 @@ export default function PublicCard({ customSlug = false }: PublicCardProps) {
       }}
     >
       <AmbientThemeBackground theme={ambientTheme} />
-      <div data-card-page className="relative z-10 mx-auto max-w-2xl overflow-x-hidden">
-        <PublicCardBrandingPanel card={card} onSaved={setCard} />
+      <div data-card-page className="relative z-10 mx-auto max-w-2xl overflow-x-hidden pt-[calc(2.75rem+env(safe-area-inset-top))]">
+        <PublicCardBrandingPanel card={card} onSaved={setCard} referralCode={ownerReferralCode} />
         <CardView
           card={cardWithEffectiveTheme}
           socialLinks={socialLinks}
@@ -298,6 +297,7 @@ export default function PublicCard({ customSlug = false }: PublicCardProps) {
           isInteractive={true}
           showQRCode={true}
           showVCardButtons={true}
+          showInstallControl={false}
           publicCardUrl={getPublicCardUrl(card.custom_slug || card.slug, !!card.custom_slug)}
           referralCode={ownerReferralCode}
           onBookAppointment={bookingEnabled ? () => setBookingDialogOpen(true) : undefined}
@@ -361,7 +361,6 @@ export default function PublicCard({ customSlug = false }: PublicCardProps) {
         chatbotName={(card as any).chatbot_name}
         accentColor={theme?.primary || "#D4AF37"}
       />
-      <FloatingTagexButton referralCode={ownerReferralCode} cardId={card.id} />
 
       {bookingEnabled && card && (
         <AppointmentBookingDialog
