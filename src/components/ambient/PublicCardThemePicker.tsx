@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { AMBIENT_THEMES, getCardAmbientTheme, type AmbientThemeId } from "@/lib/ambientThemes";
 import { getActiveTheme, type CardTheme } from "@/lib/theme";
 import { saveCardAmbientTheme } from "@/lib/saveCardAmbientTheme";
+import { saveCardWindowTint, WINDOW_TINTS } from "@/lib/cardWindowTint";
 import type { Tables } from "@/integrations/supabase/types";
 import AmbientThemeBackground from "./AmbientThemeBackground";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,7 @@ export default function PublicCardThemePicker({ card, onSaved, hideTrigger = fal
     if (controlledOpen === undefined) setUncontrolledOpen(value);
   };
   const [pendingChoice, setPendingChoice] = useState<AmbientThemeId | null>(null);
+  const [customTint, setCustomTint] = useState("#010309");
   const saving = useRef(false);
   const selected = getCardAmbientTheme(getActiveTheme(card.theme as unknown as CardTheme));
   const mutation = useMutation({
@@ -43,6 +45,20 @@ export default function PublicCardThemePicker({ card, onSaved, hideTrigger = fal
     onSettled: () => { saving.current = false; setPendingChoice(null); },
   });
   const resetMutation = mutation.reset;
+  const tintMutation = useMutation({
+    mutationFn: (color: string) => saveCardWindowTint(card.id, card.user_id, user?.id || "", color),
+    onSuccess: saved => {
+      onSaved(saved);
+      void queryClient.invalidateQueries();
+      toast.success("Tint saved. Your photos and ambience are unchanged.");
+    },
+    onSettled: () => { saving.current = false; },
+  });
+  const saveTint = (color: string) => {
+    if (saving.current) return;
+    saving.current = true;
+    tintMutation.mutate(color);
+  };
   useEffect(() => {
     if (open) resetMutation();
   }, [open, resetMutation]);
@@ -59,9 +75,29 @@ export default function PublicCardThemePicker({ card, onSaved, hideTrigger = fal
           <DialogDescription>Tap a theme to save it instantly. Your cover, profile, logo and gallery photos stay unchanged.</DialogDescription>
         </DialogHeader>
         {card.linked_template_id && <p className="text-sm text-muted-foreground">This card follows a linked layout. Future layout updates may replace this theme.</p>}
+        <section aria-label="Tile & Background Tint" className="rounded-2xl border border-primary/30 p-4">
+          <h3 className="text-base font-semibold">Tile &amp; Background Tint</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Change the glass windows and base color without changing your photos or ambience.</p>
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {WINDOW_TINTS.map(option => <Button key={option.color} variant="outline" className="min-h-11 whitespace-normal" disabled={mutation.isPending || tintMutation.isPending}
+              aria-pressed={getActiveTheme(card.theme as unknown as CardTheme).windowTint === option.color} onClick={() => saveTint(option.color)}>
+              <span aria-hidden className="h-5 w-5 shrink-0 rounded-full border border-primary/40" style={{ backgroundColor: option.color }} />{option.name}
+            </Button>)}
+            <Button variant="outline" className="min-h-11 whitespace-normal" disabled={mutation.isPending || tintMutation.isPending} onClick={() => saveTint("original")}>Original Template Tint</Button>
+            <Button variant="outline" className="min-h-11 whitespace-normal" disabled={mutation.isPending || tintMutation.isPending} onClick={() => saveTint("#010309")}>Reset to Classic Black</Button>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <label className="flex min-h-11 items-center gap-2 text-sm">Custom color
+              <input type="color" aria-label="Custom tint color" className="h-11 w-14 cursor-pointer rounded border border-primary/40 bg-transparent" value={customTint} onChange={event => setCustomTint(event.target.value)} disabled={mutation.isPending || tintMutation.isPending} />
+            </label>
+            <Button variant="outline" className="min-h-11" disabled={mutation.isPending || tintMutation.isPending} onClick={() => saveTint(customTint)}>Apply custom tint</Button>
+          </div>
+          {tintMutation.isPending && <p role="status" className="mt-2 text-sm">Saving your tint…</p>}
+          {tintMutation.isError && <p role="alert" className="mt-2 text-sm text-destructive">Couldn't save your tint. Your photos are unchanged. Please try again.</p>}
+        </section>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {AMBIENT_THEMES.map(option => <button key={option.id} type="button" aria-label={option.name}
-            aria-pressed={selected === option.id} disabled={mutation.isPending}
+            aria-pressed={selected === option.id} disabled={mutation.isPending || tintMutation.isPending}
             onClick={() => {
               if (saving.current || selected === option.id) return;
               saving.current = true;

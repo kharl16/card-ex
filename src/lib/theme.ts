@@ -61,6 +61,10 @@ export interface ThemeVariant {
   showBioBackground?: boolean;
   /** Optional layered page ambience. Missing values intentionally mean Classic Minimal. */
   ambientTheme?: AmbientThemeId;
+  /** Optional opaque glass tint, independent of ambience and uploaded photos. */
+  windowTint?: string;
+  /** Original layout background retained for the tint reset choice. */
+  originalBackgroundTint?: string;
   /** Personal dashboard preference; stripped from templates and duplicated cards. */
   dashboardThemeSync?: boolean;
 }

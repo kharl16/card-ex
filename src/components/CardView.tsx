@@ -379,6 +379,10 @@ export default function CardView({
       data-card-ambient-theme={ambientTheme}
       className="relative isolate border-0 rounded-2xl shadow-luxury transition-all duration-500 ease-out overflow-visible"
       style={{
+        ...(theme.windowTint && /^#[0-9a-f]{6}$/i.test(theme.windowTint) ? {
+          "--glass-bg": `linear-gradient(145deg, ${theme.windowTint}, ${theme.windowTint})`,
+          "--glass-bg-solid": theme.windowTint,
+        } : {}),
         ...(ambientTheme === "classic"
           ? getBackgroundStyle()
           : { background: `color-mix(in srgb, ${theme.background || "#010309"} 18%, transparent)` }),
