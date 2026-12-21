@@ -102,3 +102,5 @@
 - [x] Consolidate Actual Card controls under a top-center arrow clear of the cover; public swipe, tap, outside close and installation guidance passed on iPhone/Android portrait/landscape and laptop. Owner/admin permissions and existing control behavior covered by focused tests; real signed-in published check unavailable.
 
 - [x] Add owner tint controls and reset carl-tamayao to Obsidian Black; saved photo fingerprint unchanged, 29 focused tests pass, phone/landscape/laptop fixture saves and live card rendering verified. Real signed-in tint taps and physical-device checks remain unverified.
+
+- [x] Keep existing X controls visible and tappable in scrolling windows; shared dialog/panel/custom-viewer browser checks pass at five phone/laptop sizes, and Actual Card top-panel/Share checks pass. 33 focused tests pass. Individual signed-in pages and physical devices were not checked.

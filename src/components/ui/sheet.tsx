@@ -64,7 +64,7 @@ const SheetContent = React.forwardRef<React.ElementRef<typeof SheetPrimitive.Con
       <SheetOverlay />
       <SheetPrimitive.Content
         ref={ref}
-        className={cn(sheetVariants({ side }), className)}
+        className={cn(sheetVariants({ side }), "max-h-[100dvh] overflow-y-auto", className)}
         onPointerDownOutside={(event) => {
           if (isFloatingControl(event.target)) event.preventDefault();
           onPointerDownOutside?.(event);
@@ -77,7 +77,7 @@ const SheetContent = React.forwardRef<React.ElementRef<typeof SheetPrimitive.Con
       >
         {children}
         {!hideClose && (
-          <SheetPrimitive.Close asChild className="absolute right-3 top-3 z-30">
+          <SheetPrimitive.Close asChild className="absolute right-3 top-3 z-[60]">
             <CloseButton3D />
           </SheetPrimitive.Close>
         )}
