@@ -5,6 +5,16 @@ import type { Json } from "@/integrations/supabase/types";
 export const WINDOW_TINTS = [
   { name: "Obsidian Black", color: "#010309" },
   { name: "Midnight Charcoal", color: "#171B22" },
+  { name: "Sapphire Blue", color: "#101B35" },
+  { name: "Emerald Green", color: "#102820" },
+  { name: "Royal Plum", color: "#26152F" },
+  { name: "Burgundy Wine", color: "#30151E" },
+  { name: "Rosewood", color: "#322027" },
+  { name: "Copper Bronze", color: "#302218" },
+  { name: "Champagne Taupe", color: "#302C24" },
+  { name: "Ocean Teal", color: "#102A30" },
+  { name: "Slate Steel", color: "#232C38" },
+  { name: "Midnight Indigo", color: "#1A1938" },
 ] as const;
 
 export function withWindowTint(original: CardTheme, color: string): CardTheme {

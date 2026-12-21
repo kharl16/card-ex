@@ -39,6 +39,28 @@ it("saves a custom tint only when Apply is pressed", async () => {
   await waitFor(() => expect(state.tint).toHaveBeenCalledWith("card", "owner", "owner", "#112233"));
 });
 
+it.each([
+  ["Sapphire Blue", "#101B35"],
+  ["Emerald Green", "#102820"],
+  ["Royal Plum", "#26152F"],
+  ["Burgundy Wine", "#30151E"],
+  ["Rosewood", "#322027"],
+  ["Copper Bronze", "#302218"],
+  ["Champagne Taupe", "#302C24"],
+  ["Ocean Teal", "#102A30"],
+  ["Slate Steel", "#232C38"],
+  ["Midnight Indigo", "#1A1938"],
+])("saves the new %s tint without changing ambience", async (name, color) => {
+  state.tint.mockResolvedValue(card);
+  const onSaved = vi.fn();
+  mount(onSaved);
+  fireEvent.click(screen.getByRole("button", { name: "Change theme" }));
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${name}$`) }));
+  await waitFor(() => expect(onSaved).toHaveBeenCalledWith(card));
+  expect(state.tint).toHaveBeenCalledWith("card", "owner", "owner", color);
+  expect(state.save).not.toHaveBeenCalled();
+});
+
 it("hides the picker from signed-out visitors and other cardholders", () => {
   state.user = null;
   const view = mount();
