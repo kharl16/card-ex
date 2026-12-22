@@ -107,3 +107,6 @@
 
 - [x] Full-screen file/card viewers fill the screen; bottom photo controls and full-screen exit verified at five phone/laptop sizes.
 - [x] Original Template Tint restores saved gradient stops and direction after repeated selections; root/active-variant preservation and save covered by focused tests. Gradients discarded before this fix cannot be reconstructed without an earlier design copy.
+
+- [x] Coordinate the 11 industry layout palettes across card borders, text, cover accents and QR; library palettes saved, existing linked-card design fingerprint unchanged, cover choice and Undo retained.
+- [x] Verify coordinated layouts: all 11 on laptop plus representative palettes at four phone portrait/landscape sizes; 105 focused tests pass. Real signed-in application and physical QR scanning remain unverified without the user’s phone/session.

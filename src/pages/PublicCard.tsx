@@ -7,6 +7,7 @@ import LoadingAnimation from "@/components/LoadingAnimation";
 import CardView, { SocialLink, ProductImage, AdditionalContact } from "@/components/CardView";
 import { getGradientCSS, getPatternCSS, getPatternSize } from "@/components/ThemeCustomizer";
 import { getActiveTheme, CardTheme } from "@/lib/theme";
+import { getLayoutPaletteStyle } from "@/lib/layoutPalette";
 import { getPublicCardUrl } from "@/lib/cardUrl";
 import { fetchAdditionalContacts } from "@/lib/cardContacts";
 import { toHslTriplet } from "@/lib/color";
@@ -339,6 +340,8 @@ export default function PublicCard({ customSlug = false }: PublicCardProps) {
             className="pointer-events-auto w-full h-12 gap-2 text-base font-semibold rounded-2xl transition-all duration-500 hover:brightness-110 hover:scale-[1.01] active:scale-[0.98] relative overflow-hidden glass-shimmer shadow-lg"
             style={{
               backgroundColor: saveButtonColor,
+              ...getLayoutPaletteStyle(theme),
+              ...(theme.layoutPalette ? { color: "hsl(var(--primary-foreground))" } : {}),
               boxShadow: `0 8px 30px ${saveButtonColor}50, 0 0 0 1px ${saveButtonColor}30`,
               border: "1px solid var(--glass-border)",
               borderTop: "1px solid var(--glass-border-highlight)",

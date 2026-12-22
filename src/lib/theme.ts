@@ -37,6 +37,8 @@ export interface ThemeVariant {
   text: string;
   accent?: string;
   buttonColor?: string;
+  /** Opt-in coordinated card colors stored with a layout's complete theme. */
+  layoutPalette?: string;
   backgroundType?: "solid" | "gradient" | "pattern" | "photo";
   backgroundPhotoUrl?: string;
   gradientStart?: string;
@@ -178,7 +180,8 @@ export function getActiveTheme(theme: CardTheme | null | undefined): CardTheme {
   const activeVariant = theme.activeVariant || "A";
   const variant = theme.variants?.[activeVariant];
 
-  if (!variant) return { ...DEFAULT_THEME, ...theme };
+  // Never invent A/B variants: a second resolution would overwrite saved colors.
+  if (!variant) return { ...DEFAULT_THEME, ...theme, variants: theme.variants };
 
   return {
     ...theme,
@@ -198,6 +201,7 @@ export function initializeVariants(theme: CardTheme): CardTheme {
     text: theme.text,
     accent: theme.accent,
     buttonColor: theme.buttonColor,
+    layoutPalette: theme.layoutPalette,
     backgroundType: theme.backgroundType,
     backgroundPhotoUrl: theme.backgroundPhotoUrl,
     gradientStart: theme.gradientStart,

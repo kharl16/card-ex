@@ -53,6 +53,7 @@ import AdBanner from "@/components/AdBanner";
 import { ReferralEarningsBadge } from "@/components/referral/ReferralEarningsBadge";
 import { getActiveTheme, CardTheme } from "@/lib/theme";
 import { getCardBackgroundPhoto } from "@/lib/cardBackgroundPhoto";
+import { getLayoutPaletteStyle } from "@/lib/layoutPalette";
 import { getCardAmbientTheme } from "@/lib/ambientThemes";
 import { mergeCarouselSettings, type CarouselSettingsData } from "@/lib/carouselTypes";
 import type { Tables } from "@/integrations/supabase/types";
@@ -377,8 +378,10 @@ export default function CardView({
   return (
     <Card
       data-card-ambient-theme={ambientTheme}
+      data-card-layout-palette={theme.layoutPalette}
       className="relative isolate border-0 rounded-2xl shadow-luxury transition-all duration-500 ease-out overflow-visible"
       style={{
+        ...getLayoutPaletteStyle(theme),
         ...(theme.windowTint && /^#[0-9a-f]{6}$/i.test(theme.windowTint) ? {
           "--glass-bg": `linear-gradient(145deg, ${theme.windowTint}, ${theme.windowTint})`,
           "--glass-bg-solid": theme.windowTint,
@@ -852,6 +855,7 @@ export default function CardView({
             className="w-full h-12 text-white text-base font-semibold rounded-2xl relative overflow-hidden glass-shimmer"
             style={{
               backgroundColor: theme.buttonColor || theme.primary || "#22c55e",
+              ...(theme.layoutPalette ? { color: "hsl(var(--primary-foreground))" } : {}),
               boxShadow: `0 8px 30px ${(theme.buttonColor || theme.primary || "#22c55e")}50`,
               border: "1px solid var(--glass-border)",
               borderTop: "1px solid var(--glass-border-highlight)",

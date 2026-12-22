@@ -84,7 +84,7 @@ export function TemplatePreviewDialog({
     paid_at: null,
     paid_overridden_by_admin: false,
     plan_id: null,
-    public_url: null,
+    public_url: layoutData.theme?.layoutPalette ? "https://tagex.app" : null,
     share_url: null,
     qr_code_url: null,
     vcard_url: null,
@@ -161,7 +161,7 @@ export function TemplatePreviewDialog({
             socialLinks={socialLinks}
             productImages={productImages}
             isInteractive={false}
-            showQRCode={false}
+            showQRCode={!!layoutData.theme?.layoutPalette}
             showVCardButtons={false}
           />
         </div>
