@@ -23,11 +23,27 @@ export function withWindowTint(original: CardTheme, color: string): CardTheme {
   const effective = getActiveTheme(original);
   const baseline = effective.originalBackgroundTint || effective.background;
   const chosen = color === "original" ? baseline : color;
-  const apply = (value: ThemeVariant): ThemeVariant => ({
-    ...value, originalBackgroundTint: baseline, background: chosen,
-    windowTint: color === "original" ? undefined : chosen,
-    ...(value.backgroundType === "gradient" ? { gradientStart: chosen, gradientEnd: chosen } : {}),
-  });
+  const apply = (value: ThemeVariant): ThemeVariant => {
+    // Keep each scope's original stops once; never replace them with a later tint.
+    // Older already-tinted themes have no recoverable gradient baseline.
+    const gradient = value.originalBackgroundGradient ?? (
+      value.backgroundType === "gradient" && !value.windowTint ? {
+        gradientStart: value.gradientStart,
+        gradientEnd: value.gradientEnd,
+        gradientDirection: value.gradientDirection,
+      } : undefined
+    );
+    return {
+      ...value, originalBackgroundTint: baseline, background: chosen,
+      windowTint: color === "original" ? undefined : chosen,
+      ...(gradient ? { originalBackgroundGradient: gradient } : {}),
+      ...(value.backgroundType === "gradient"
+        ? color === "original" && gradient
+          ? gradient
+          : { gradientStart: chosen, gradientEnd: chosen }
+        : {}),
+    };
+  };
   const result = { ...original, ...apply(original) };
   if (original.variants?.[active]) {
     result.variants = { ...original.variants, [active]: apply(original.variants[active]) };

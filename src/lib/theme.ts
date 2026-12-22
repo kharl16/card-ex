@@ -65,6 +65,12 @@ export interface ThemeVariant {
   windowTint?: string;
   /** Original layout background retained for the tint reset choice. */
   originalBackgroundTint?: string;
+  /** Original gradient retained before trying a window tint. */
+  originalBackgroundGradient?: {
+    gradientStart?: string;
+    gradientEnd?: string;
+    gradientDirection?: string;
+  };
   /** Personal dashboard preference; stripped from templates and duplicated cards. */
   dashboardThemeSync?: boolean;
 }

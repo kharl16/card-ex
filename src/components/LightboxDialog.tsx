@@ -318,7 +318,7 @@ export default function LightboxDialog({
           onEscapeKeyDown={(event) => { if (shareModalOpen) event.preventDefault(); }}
           className={
             fullScreen
-              ? "max-w-none w-screen h-[100dvh] p-0 gap-0 bg-black border-0 rounded-none translate-x-0 translate-y-0 left-0 top-0 sm:rounded-none"
+              ? "max-w-none w-screen h-[100dvh] max-h-[100dvh] p-0 gap-0 bg-black border-0 rounded-none translate-x-0 translate-y-0 left-0 top-0 sm:rounded-none"
               : "max-w-[95vw] max-h-[95vh] w-full h-full p-0 bg-black/95 border-border/30"
           }
         >

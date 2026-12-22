@@ -579,7 +579,7 @@ function FilePreviewDialogInner({
     <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent hideClose={fullScreen} className={cn(
           fullScreen
-            ? "max-w-none w-screen h-[100dvh] left-0 top-0 translate-x-0 translate-y-0 p-0 gap-0 overflow-hidden bg-black border-0 rounded-none sm:rounded-none"
+            ? "max-w-none w-screen h-[100dvh] max-h-[100dvh] left-0 top-0 translate-x-0 translate-y-0 p-0 gap-0 overflow-hidden bg-black border-0 rounded-none sm:rounded-none"
             : "max-w-2xl w-[95vw] p-0 gap-0 overflow-hidden bg-background border-border/30 shadow-2xl shadow-black/20 rounded-2xl"
         )}>
         {/* Image area */}

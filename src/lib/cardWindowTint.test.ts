@@ -38,6 +38,34 @@ it("rejects non-owners and invalid colors before accessing the card", async () =
   await expect(saveCardWindowTint("card", "owner", "owner", "url(unsafe)")).rejects.toThrow("valid color");
   expect(state.from).not.toHaveBeenCalled();
 });
+it("restores both gradient stops and direction after repeated saved tint selections", async () => {
+  const original = { ...theme, backgroundType: "gradient", gradientStart: "#112233", gradientEnd: "#445566", gradientDirection: "to-r" } as CardTheme;
+  const black = withWindowTint(original, "#010309");
+  const reloaded = JSON.parse(JSON.stringify(black)) as CardTheme;
+  const charcoal = withWindowTint(reloaded, "#171B22");
+  state.read.mockResolvedValue({ data: { theme: charcoal }, error: null });
+  state.write.mockResolvedValue({ data: { id: "card" }, error: null });
+  await saveCardWindowTint("card", "owner", "owner", "original");
+  const restored = state.update.mock.calls[0][0].theme as CardTheme;
+  expect(restored.gradientStart).toBe("#112233");
+  expect(restored.gradientEnd).toBe("#445566");
+  expect(restored.gradientDirection).toBe("to-r");
+  expect(restored.background).toBe(original.background);
+  expect(restored.windowTint).toBeUndefined();
+  expect(restored.ambientTheme).toBe(original.ambientTheme);
+  expect(restored.backgroundPhotoUrl).toBe(original.backgroundPhotoUrl);
+});
+it("restores separate root and active-variant gradients without touching the inactive variant", () => {
+  const original = { ...theme, backgroundType: "gradient", gradientStart: "#112233", gradientEnd: "#445566", gradientDirection: "to-r",
+    activeVariant: "B", variants: { A: { ...theme }, B: { ...theme, backgroundType: "gradient", gradientStart: "#10251F", gradientEnd: "#556677", gradientDirection: "to-b" } } } as CardTheme;
+  const restored = withWindowTint(withWindowTint(withWindowTint(original, "#010309"), "#171B22"), "original");
+  expect(restored.gradientStart).toBe("#112233");
+  expect(restored.gradientEnd).toBe("#445566");
+  expect(getActiveTheme(restored).gradientStart).toBe("#10251F");
+  expect(getActiveTheme(restored).gradientEnd).toBe("#556677");
+  expect(getActiveTheme(restored).gradientDirection).toBe("to-b");
+  expect(restored.variants?.A).toEqual(original.variants?.A);
+});
 it("reports save failures without confirming a changed card", async () => {
   state.read.mockResolvedValue({ data: { theme }, error: null });
   state.write.mockResolvedValue({ data: null, error: new Error("Offline") });
