@@ -4566,6 +4566,10 @@ export type Database = {
           total_referrals: number
         }[]
       }
+      merge_layout_image_carousels: {
+        Args: { p_existing: Json; p_incoming: Json; p_keep_cover: boolean }
+        Returns: Json
+      }
       process_card_payment: {
         Args: {
           p_amount: number
@@ -4593,6 +4597,10 @@ export type Database = {
       release_free_access_email: {
         Args: { _kind: string; _user_id: string }
         Returns: undefined
+      }
+      resolve_layout_theme_background: {
+        Args: { p_layout: Json }
+        Returns: Json
       }
       review_gcash_payment: {
         Args: { _approve: boolean; _note?: string; _submission_id: string }

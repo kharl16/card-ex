@@ -16,7 +16,7 @@
         "baseMode": "dark",
         "background": "#101B24",
         "buttonColor": "#B8D9EE",
-        "backgroundType": "solid",
+        "backgroundType": "photo",
         "layoutPalette": "Ice Platinum",
         "qr": {
           "darkColor": "#193B52",
@@ -24,7 +24,8 @@
           "useGradient": false,
           "frameEnabled": true,
           "frameColor": "#B8D9EE"
-        }
+        },
+        "backgroundPhotoUrl": "https://card-ex.lovable.app/__l5e/assets-v1/4e6ed4b1-2526-4e76-aead-e2cd362793e5/template-automotive.webp"
       },
       "title": "Car Sales Consultant",
       "prefix": null,
@@ -200,7 +201,7 @@
         "baseMode": "dark",
         "background": "#10221C",
         "buttonColor": "#89D4B3",
-        "backgroundType": "solid",
+        "backgroundType": "photo",
         "layoutPalette": "Emerald Estate",
         "qr": {
           "darkColor": "#164734",
@@ -208,7 +209,8 @@
           "useGradient": false,
           "frameEnabled": true,
           "frameColor": "#89D4B3"
-        }
+        },
+        "backgroundPhotoUrl": "https://card-ex.lovable.app/__l5e/assets-v1/c73c89b7-e05a-419f-aa80-2355b1541d3a/template-real_estate.webp"
       },
       "title": "Licensed Real Estate Agent",
       "prefix": null,
@@ -384,7 +386,7 @@
         "baseMode": "dark",
         "background": "#14282A",
         "buttonColor": "#8CD8D2",
-        "backgroundType": "solid",
+        "backgroundType": "photo",
         "layoutPalette": "Aqua Serenity",
         "qr": {
           "darkColor": "#174A48",
@@ -392,7 +394,8 @@
           "useGradient": false,
           "frameEnabled": true,
           "frameColor": "#8CD8D2"
-        }
+        },
+        "backgroundPhotoUrl": "https://card-ex.lovable.app/__l5e/assets-v1/3e0b8081-c0d8-48ca-8981-edd338797809/template-medical.webp"
       },
       "title": "Physician / Specialist",
       "prefix": null,
@@ -568,7 +571,7 @@
         "baseMode": "dark",
         "background": "#152A30",
         "buttonColor": "#ADDCEC",
-        "backgroundType": "solid",
+        "backgroundType": "photo",
         "layoutPalette": "Pearl Blue",
         "qr": {
           "darkColor": "#214656",
@@ -576,7 +579,8 @@
           "useGradient": false,
           "frameEnabled": true,
           "frameColor": "#ADDCEC"
-        }
+        },
+        "backgroundPhotoUrl": "https://card-ex.lovable.app/__l5e/assets-v1/eebb54e6-e54f-419a-9ded-e234db7de131/template-dental.webp"
       },
       "title": "Dentist / Orthodontist",
       "prefix": null,
@@ -752,7 +756,7 @@
         "baseMode": "dark",
         "background": "#202A1E",
         "buttonColor": "#C0D99C",
-        "backgroundType": "solid",
+        "backgroundType": "photo",
         "layoutPalette": "Sage Silver",
         "qr": {
           "darkColor": "#354A21",
@@ -760,7 +764,8 @@
           "useGradient": false,
           "frameEnabled": true,
           "frameColor": "#C0D99C"
-        }
+        },
+        "backgroundPhotoUrl": "https://card-ex.lovable.app/__l5e/assets-v1/8f4fe69c-3c9a-46a3-a31b-10fa0d43a008/template-pet_care.webp"
       },
       "title": "Veterinarian / Pet Groomer",
       "prefix": null,
@@ -936,7 +941,7 @@
         "baseMode": "dark",
         "background": "#10251F",
         "buttonColor": "#88C9AA",
-        "backgroundType": "solid",
+        "backgroundType": "photo",
         "layoutPalette": "Jade Reserve",
         "qr": {
           "darkColor": "#19452F",
@@ -944,7 +949,8 @@
           "useGradient": false,
           "frameEnabled": true,
           "frameColor": "#88C9AA"
-        }
+        },
+        "backgroundPhotoUrl": "https://card-ex.lovable.app/__l5e/assets-v1/90ba9c82-45cc-4cdf-a9ff-ba45dcec474a/template-finance.webp"
       },
       "title": "Financial Advisor / Insurance",
       "prefix": null,
@@ -1120,7 +1126,7 @@
         "baseMode": "dark",
         "background": "#291A1F",
         "buttonColor": "#E6A38F",
-        "backgroundType": "solid",
+        "backgroundType": "photo",
         "layoutPalette": "Copper Energy",
         "qr": {
           "darkColor": "#653225",
@@ -1128,7 +1134,8 @@
           "useGradient": false,
           "frameEnabled": true,
           "frameColor": "#E6A38F"
-        }
+        },
+        "backgroundPhotoUrl": "https://card-ex.lovable.app/__l5e/assets-v1/8eda5f7a-3435-4e0d-b4f0-4d7072203ae3/template-fitness.webp"
       },
       "title": "Personal Trainer / Fitness Coach",
       "prefix": null,
@@ -1304,7 +1311,7 @@
         "baseMode": "dark",
         "background": "#2D2027",
         "buttonColor": "#E8B5C7",
-        "backgroundType": "solid",
+        "backgroundType": "photo",
         "layoutPalette": "Rose Champagne",
         "qr": {
           "darkColor": "#5C2D40",
@@ -1312,7 +1319,8 @@
           "useGradient": false,
           "frameEnabled": true,
           "frameColor": "#E8B5C7"
-        }
+        },
+        "backgroundPhotoUrl": "https://card-ex.lovable.app/__l5e/assets-v1/d088622d-320b-4f65-b62a-b28058d3f113/template-beauty.webp"
       },
       "title": "Beauty Specialist / Salon",
       "prefix": null,
@@ -1488,7 +1496,7 @@
         "baseMode": "dark",
         "background": "#1F2328",
         "buttonColor": "#C3CCD9",
-        "backgroundType": "solid",
+        "backgroundType": "photo",
         "layoutPalette": "Sterling Authority",
         "qr": {
           "darkColor": "#303E53",
@@ -1496,7 +1504,8 @@
           "useGradient": false,
           "frameEnabled": true,
           "frameColor": "#C3CCD9"
-        }
+        },
+        "backgroundPhotoUrl": "https://card-ex.lovable.app/__l5e/assets-v1/a792e40c-d679-4888-9749-857f3ba262f1/template-legal.webp"
       },
       "title": "Lawyer / Notary Public",
       "prefix": null,
@@ -1672,7 +1681,7 @@
         "baseMode": "dark",
         "background": "#282033",
         "buttonColor": "#CCB1EE",
-        "backgroundType": "solid",
+        "backgroundType": "photo",
         "layoutPalette": "Amethyst Royale",
         "qr": {
           "darkColor": "#493067",
@@ -1680,7 +1689,8 @@
           "useGradient": false,
           "frameEnabled": true,
           "frameColor": "#CCB1EE"
-        }
+        },
+        "backgroundPhotoUrl": "https://card-ex.lovable.app/__l5e/assets-v1/61fff711-743c-43b7-8e10-7c57395a56d4/template-events.webp"
       },
       "title": "Events Coordinator / Photographer",
       "prefix": null,
@@ -1856,7 +1866,7 @@
         "baseMode": "dark",
         "background": "#24291F",
         "buttonColor": "#D7CEA2",
-        "backgroundType": "solid",
+        "backgroundType": "photo",
         "layoutPalette": "Champagne Olive",
         "qr": {
           "darkColor": "#4D4828",
@@ -1864,7 +1874,8 @@
           "useGradient": false,
           "frameEnabled": true,
           "frameColor": "#D7CEA2"
-        }
+        },
+        "backgroundPhotoUrl": "https://card-ex.lovable.app/__l5e/assets-v1/a7204150-527c-4e77-921c-b113c30aed5f/template-consulting.webp"
       },
       "title": "Consultant / Business Coach",
       "prefix": null,

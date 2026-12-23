@@ -3,9 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TemplatePreviewDialog } from "./TemplatePreviewDialog";
 import type { CardTemplate } from "@/hooks/useTemplates";
 
-const mocks = vi.hoisted(() => ({ error: vi.fn() }));
+const mocks = vi.hoisted(() => ({ error: vi.fn(), cardViewProps: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: mocks.error } }));
-vi.mock("@/components/CardView", () => ({ default: () => null }));
+vi.mock("@/components/CardView", () => ({
+  default: (props: Record<string, unknown>) => {
+    mocks.cardViewProps(props);
+    return null;
+  },
+}));
 vi.mock("@/components/ambient/AmbientThemeBackground", () => ({ default: () => null }));
 const template = { id: "template-1", name: "Executive", owner_id: "owner-1", layout_data: { theme: {}, card_links: [] } } as unknown as CardTemplate;
 
@@ -37,5 +42,26 @@ describe("template preview save completion", () => {
     await waitFor(() => expect(mocks.error).toHaveBeenCalledWith("Network unavailable"));
     expect(close).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Save scene" })).toBeEnabled();
+  });
+  it("matches applied card defaults for showcase mode, QR code, and industry background scene", () => {
+    const legacy = {
+      id: "template-pet",
+      name: "Pet Care",
+      owner_id: "owner-1",
+      layout_data: {
+        cover_url: "https://card-ex.lovable.app/__l5e/assets-v1/abc/template-pet_care.webp",
+        theme: { backgroundType: "solid", background: "#202A1E" },
+        card_links: [],
+      },
+    } as unknown as CardTemplate;
+    render(<TemplatePreviewDialog template={legacy} open onOpenChange={vi.fn()} onSelect={vi.fn()} />);
+    const props = mocks.cardViewProps.mock.calls.at(-1)?.[0] as { card: Record<string, any>; showQRCode: boolean };
+    expect(props.card.showcase_display_mode).toBe("immersive");
+    expect(props.card.public_url).toBe("https://tagex.app");
+    expect(props.showQRCode).toBe(true);
+    expect(props.card.theme).toMatchObject({
+      backgroundType: "photo",
+      backgroundPhotoUrl: legacy.layout_data.cover_url,
+    });
   });
 });

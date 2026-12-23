@@ -8,6 +8,7 @@ import type { CardTemplate, LayoutData } from "@/hooks/useTemplates";
 import type { Tables, Json } from "@/integrations/supabase/types";
 import AmbientThemeBackground from "@/components/ambient/AmbientThemeBackground";
 import { getCardAmbientTheme } from "@/lib/ambientThemes";
+import { resolveTemplateThemeBackground } from "@/lib/cardBackgroundPhoto";
 
 interface TemplatePreviewDialogProps {
   template: CardTemplate | null;
@@ -34,6 +35,7 @@ export function TemplatePreviewDialog({
   if (!template) return null;
 
   const layoutData = template.layout_data as LayoutData;
+  const resolvedTheme = resolveTemplateThemeBackground(layoutData.theme, layoutData.cover_url);
 
   // Build a card-shaped object from the snapshot. We use a synthetic id prefixed
   // with "tpl-preview-" so any hooks that filter by card_id simply return empty
@@ -47,7 +49,7 @@ export function TemplatePreviewDialog({
     products_carousel_url_digits: null,
     slug: "preview",
     brochure_images: ((layoutData as any).brochure_images as unknown as Json) ?? [],
-    showcase_display_mode: ((layoutData as any).showcase_display_mode as string) ?? "carousel",
+    showcase_display_mode: ((layoutData as any).showcase_display_mode as string) ?? "immersive",
     chatbot_name: null,
     ad_banner: null,
     image_carousels: (layoutData.image_carousels as unknown as Json) ?? null,
@@ -76,7 +78,7 @@ export function TemplatePreviewDialog({
     logo_url: layoutData.logo_url || null,
     carousel_enabled: layoutData.carousel_enabled ?? true,
     carousel_settings: (layoutData.carousel_settings || {}) as Json,
-    theme: (layoutData.theme || null) as Json,
+    theme: (layoutData.theme ? resolvedTheme : null) as unknown as Json,
     is_published: false,
     is_paid: false,
     trial_ends_at: null,
@@ -84,7 +86,7 @@ export function TemplatePreviewDialog({
     paid_at: null,
     paid_overridden_by_admin: false,
     plan_id: null,
-    public_url: layoutData.theme?.layoutPalette ? "https://tagex.app" : null,
+    public_url: "https://tagex.app",
     share_url: null,
     qr_code_url: null,
     vcard_url: null,
@@ -161,7 +163,7 @@ export function TemplatePreviewDialog({
             socialLinks={socialLinks}
             productImages={productImages}
             isInteractive={false}
-            showQRCode={!!layoutData.theme?.layoutPalette}
+            showQRCode={true}
             showVCardButtons={false}
           />
         </div>

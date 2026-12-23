@@ -9,7 +9,16 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ up
 const backup = vi.hoisted(() => ({ backupCardLayouts: vi.fn(), fillMissingLogo: vi.fn(), getLayoutBackup: vi.fn(), undoCardLayout: vi.fn() }));
 vi.mock("@/lib/layoutBackup", () => backup);
 vi.mock("./TemplateGallery", () => ({ TemplateGallery: ({ onSelectTemplate }: any) => <button onClick={() => onSelectTemplate({ id: "layout", name: "Ocean", layout_data: { theme: { primary: "blue" }, cover_url: "/layout.jpg", logo_url: "/layout-logo.png" } })}>Select Ocean</button> }));
-const card = { id: "card", user_id: "owner", cover_url: "/mine.jpg" } as Tables<"cards">;
+const card = {
+  id: "card",
+  user_id: "owner",
+  cover_url: "/mine.jpg",
+  image_carousels: {
+    cover: { items: [{ url: "/mine-2.jpg" }] },
+    avatar: { items: [{ url: "/avatar-2.jpg" }] },
+    logo: { items: [{ url: "/logo-2.png" }] },
+  },
+} as unknown as Tables<"cards">;
 afterEach(cleanup);
 beforeEach(() => {
   vi.clearAllMocks();
@@ -34,6 +43,7 @@ it("defaults to keeping the current cover and retains linked updates", async () 
   fireEvent.click(screen.getByRole("button", { name: "Apply Template" }));
   await waitFor(() => expect(applied).toHaveBeenCalledOnce());
   expect(db.update.mock.calls[0][0]).not.toHaveProperty("cover_url");
+  expect(db.update.mock.calls[0][0]).not.toHaveProperty("image_carousels");
   expect(db.update.mock.calls[0][0]).toMatchObject({ theme: { layoutKeepCover: true }, linked_template_id: "layout" });
   expect(db.eq).toHaveBeenCalledWith("id", "card");
 });
@@ -43,7 +53,14 @@ it("replaces the cover only after explicitly choosing the layout photo", async (
   fireEvent.click(screen.getByRole("radio", { name: "Use this layout’s cover photo" }));
   fireEvent.click(screen.getByRole("button", { name: "Apply Template" }));
   await waitFor(() => expect(applied).toHaveBeenCalledOnce());
-  expect(db.update.mock.calls[0][0]).toMatchObject({ cover_url: "/layout.jpg", theme: { layoutKeepCover: false } });
+  expect(db.update.mock.calls[0][0]).toMatchObject({
+    cover_url: "/layout.jpg",
+    theme: { layoutKeepCover: false },
+    image_carousels: {
+      avatar: { items: [{ url: "/avatar-2.jpg" }] },
+      logo: { items: [{ url: "/logo-2.png" }] },
+    },
+  });
 });
 
 it("keeps each cover separately when targeting all owned cards", async () => {

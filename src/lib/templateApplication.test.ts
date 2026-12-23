@@ -93,13 +93,30 @@ describe("layout cover choice", () => {
   it("keeps each card's current cover by omitting the cover write", () => {
     const patch = buildTemplateDesignUpdate(snapshot, true);
     expect(patch).not.toHaveProperty("cover_url");
-    expect(patch.theme).toMatchObject({ layoutKeepCover: true });
+    expect(patch).not.toHaveProperty("image_carousels");
+    expect(patch.theme).toMatchObject({
+      layoutKeepCover: true,
+      backgroundType: "photo",
+      backgroundPhotoUrl: snapshot.cover_url,
+    });
     for (const cover of ["/one.jpg", "/two.jpg", null]) {
       expect({ cover_url: cover, ...patch }.cover_url).toBe(cover);
     }
   });
   it("uses the chosen layout cover when requested", () => {
     expect(buildTemplateDesignUpdate(snapshot, false)).toMatchObject({ cover_url: snapshot.cover_url, theme: { layoutKeepCover: false } });
+  });
+  it("keeps rotating profile and logo photos while replacing only rotating covers", () => {
+    const existing = {
+      cover: { items: [{ url: "/old-cover-2.jpg" }] },
+      avatar: { items: [{ url: "/my-avatar-2.jpg" }] },
+      logo: { items: [{ url: "/my-logo-2.png" }] },
+    };
+    const patch = buildTemplateDesignUpdate(snapshot, false, existing);
+    expect(patch.image_carousels).toEqual({
+      avatar: { items: [{ url: "/my-avatar-2.jpg" }] },
+      logo: { items: [{ url: "/my-logo-2.png" }] },
+    });
   });
   it("never exports the recipient's cover choice into a template", () => {
     const saved = buildCardSnapshot({ theme: { layoutKeepCover: true, primary: "gold" } });

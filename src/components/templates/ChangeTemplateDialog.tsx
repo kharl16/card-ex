@@ -64,22 +64,46 @@ export function ChangeTemplateDialog({
       const snapshot = pending.layout_data as LayoutData;
 
       // Update only design + carousel content fields.
-      const update = {
-        ...buildTemplateDesignUpdate(snapshot, keepCover),
-        linked_template_id: stayLinked ? pending.id : null,
-      } as any;
+      const existingCarousels = (card as { image_carousels?: Record<string, unknown> | null }).image_carousels ?? null;
       // Keep a copy of the current design first, so the change can be undone.
       const targetIds = await backupCardLayouts({ cardId: card.id, userId: card.user_id, allOwned: allMyCards }, pending.name);
-      const query = supabase.from("cards").update(update);
-      const { data, error } = allMyCards
-        ? await query.eq("user_id", card.user_id).select("id")
-        : await query.eq("id", card.id).select("id");
+      let updatedCount = 0;
+      if (allMyCards && !keepCover) {
+        const { data: ownedCards, error: fetchError } = await supabase
+          .from("cards")
+          .select("id, image_carousels")
+          .eq("user_id", card.user_id);
+        if (fetchError) throw fetchError;
+        for (const owned of ownedCards ?? []) {
+          const perCardUpdate = {
+            ...buildTemplateDesignUpdate(snapshot, false, owned.image_carousels as Record<string, unknown> | null),
+            linked_template_id: stayLinked ? pending.id : null,
+          } as any;
+          const { data: row, error: rowError } = await supabase
+            .from("cards")
+            .update(perCardUpdate)
+            .eq("id", owned.id)
+            .select("id");
+          if (rowError) throw rowError;
+          updatedCount += row?.length ?? 0;
+        }
+      } else {
+        const update = {
+          ...buildTemplateDesignUpdate(snapshot, keepCover, existingCarousels),
+          linked_template_id: stayLinked ? pending.id : null,
+        } as any;
+        const query = supabase.from("cards").update(update);
+        const { data, error } = allMyCards
+          ? await query.eq("user_id", card.user_id).select("id")
+          : await query.eq("id", card.id).select("id");
+        if (error) throw error;
+        updatedCount = data?.length ?? 0;
+      }
 
-      if (error) throw error;
-      if (!data?.length) throw new Error("No cards were updated.");
+      if (!updatedCount) throw new Error("No cards were updated.");
 
       await fillMissingLogo(targetIds, snapshot.logo_url);
-      const n = data.length;
+      const n = updatedCount;
       toast.success(
         `Template "${pending.name}" applied to ${n} card${n === 1 ? "" : "s"}${stayLinked ? " and linked for automatic updates" : ""}. Personal info was kept.`,
       );
