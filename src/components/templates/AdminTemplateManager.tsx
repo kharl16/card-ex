@@ -33,7 +33,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, Pencil, Trash2, Globe, Users, Lock, Palette, Eye } from "lucide-react";
 import { TemplatePreviewDialog } from "./TemplatePreviewDialog";
 import { useTemplates, CardTemplate, TemplateVisibility } from "@/hooks/useTemplates";
-import { useAuth } from "@/contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
+import { useAuth, PERMANENT_SUPER_ADMIN_EMAIL } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 
 const visibilityConfig: Record<TemplateVisibility, { label: string; icon: React.ReactNode; variant: "default" | "secondary" | "outline" }> = {
@@ -48,7 +49,10 @@ interface AdminTemplateManagerProps {
 }
 
 export function AdminTemplateManager({ open, onOpenChange }: AdminTemplateManagerProps) {
-  const { isAdmin } = useAuth();
+  const { user, isAdmin } = useAuth();
+  const navigate = useNavigate();
+  const canManageLayouts = isAdmin && user?.email?.toLowerCase() === PERMANENT_SUPER_ADMIN_EMAIL;
+  const applyTemplate = (template: CardTemplate) => { onOpenChange(false); navigate(`/dashboard/layout-templates?apply=${encodeURIComponent(template.id)}`); };
   const { getAllTemplatesForAdmin, updateTemplate, deleteTemplate } = useTemplates();
   const [templates, setTemplates] = useState<CardTemplate[]>([]);
   const [loading, setLoading] = useState(true);
@@ -81,7 +85,7 @@ export function AdminTemplateManager({ open, onOpenChange }: AdminTemplateManage
   };
 
   const handleSaveEdit = async () => {
-    if (!editingTemplate || !editName.trim()) return;
+    if (!canManageLayouts || !editingTemplate || !editName.trim()) return;
 
     setSaving(true);
     const success = await updateTemplate(editingTemplate.id, {
@@ -98,7 +102,7 @@ export function AdminTemplateManager({ open, onOpenChange }: AdminTemplateManage
   };
 
   const handleDelete = async () => {
-    if (!deletingTemplate) return;
+    if (!canManageLayouts || !deletingTemplate) return;
 
     setSaving(true);
     const success = await deleteTemplate(deletingTemplate.id);
@@ -143,7 +147,7 @@ export function AdminTemplateManager({ open, onOpenChange }: AdminTemplateManage
                 {templates.map((template) => (
                   <Card key={template.id} className="overflow-hidden">
                     <CardHeader className="py-3">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-3">
                           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-primary/20 to-primary/5">
                             <Palette className="h-5 w-5 text-primary" />
@@ -167,31 +171,14 @@ export function AdminTemplateManager({ open, onOpenChange }: AdminTemplateManage
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setPreviewTemplate(template)}
-                            title="View template"
-                          >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleEdit(template)}
-                            title="Edit template"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="text-destructive hover:text-destructive"
-                            onClick={() => setDeletingTemplate(template)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button variant="outline" className="min-h-11" onClick={() => applyTemplate(template)}>Apply</Button>
+                          <Button variant="ghost" className="min-h-11 gap-2" onClick={() => setPreviewTemplate(template)}><Eye className="h-4 w-4" />View</Button>
+                          {canManageLayouts && <>
+                            <Button variant="ghost" className="min-h-11 gap-2" onClick={() => handleEdit(template)}><Pencil className="h-4 w-4" />Edit</Button>
+                            <Button variant="ghost" className="min-h-11 gap-2 text-destructive" onClick={() => setDeletingTemplate(template)}><Trash2 className="h-4 w-4" />Delete</Button>
+                          </>}
+
                         </div>
                       </div>
                     </CardHeader>
@@ -309,7 +296,8 @@ export function AdminTemplateManager({ open, onOpenChange }: AdminTemplateManage
         template={previewTemplate}
         open={!!previewTemplate}
         onOpenChange={(o) => !o && setPreviewTemplate(null)}
-        onSelect={() => setPreviewTemplate(null)}
+        onSelect={applyTemplate}
+        selectLabel="Apply"
       />
     </>
   );

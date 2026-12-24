@@ -12,12 +12,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Loader2, Palette, Sparkles, User, Globe, Users, Lock, Eye, Image, Pencil, Copy, Trash2 } from "lucide-react";
+import { Loader2, Palette, Sparkles, User, Globe, Users, Lock, Eye, Image, Pencil, Check, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTemplates, CardTemplate, TemplateVisibility } from "@/hooks/useTemplates";
 import { TemplatePreviewDialog } from "./TemplatePreviewDialog";
 import { EditTemplateDialog } from "./EditTemplateDialog";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth, PERMANENT_SUPER_ADMIN_EMAIL } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { CardProductImage } from "@/lib/theme";
 import { TEMPLATE_INDUSTRIES, industryLabel, filterByIndustry } from "@/lib/templateIndustries";
@@ -45,21 +45,16 @@ export function TemplateGallery({
   onBuildFromScratch,
   loading: externalLoading,
 }: TemplateGalleryProps) {
-  const { templates, userTemplate, loading, deleteTemplate, cloneTemplate } = useTemplates();
+  const { templates, userTemplate, loading, deleteTemplate } = useTemplates();
   const { user, isAdmin } = useAuth();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [previewTemplate, setPreviewTemplate] = useState<CardTemplate | null>(null);
   const [editingTemplate, setEditingTemplate] = useState<CardTemplate | null>(null);
   const [deletingTemplate, setDeletingTemplate] = useState<CardTemplate | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [cloningId, setCloningId] = useState<string | null>(null);
   const [industry, setIndustry] = useState<string>("all");
 
-  const canEditTemplate = (template: CardTemplate) =>
-    isAdmin || template.owner_id === user?.id;
-
-  const canDeleteTemplate = (template: CardTemplate) =>
-    isAdmin || template.owner_id === user?.id;
+  const canManageLayouts = isAdmin && user?.email?.toLowerCase() === PERMANENT_SUPER_ADMIN_EMAIL;
 
   const handleSelect = (template: CardTemplate) => {
     setSelectedId(template.id);
@@ -81,19 +76,8 @@ export function TemplateGallery({
     setDeletingTemplate(template);
   };
 
-  const handleClone = async (e: React.MouseEvent, template: CardTemplate) => {
-    e.stopPropagation();
-    setCloningId(template.id);
-    const cloned = await cloneTemplate(template);
-    setCloningId(null);
-    if (cloned) {
-      // Open the edit dialog on the new copy so user can rename/customize
-      setEditingTemplate(cloned);
-    }
-  };
-
   const confirmDelete = async () => {
-    if (!deletingTemplate) return;
+    if (!deletingTemplate || !canManageLayouts) return;
     setIsDeleting(true);
     const success = await deleteTemplate(deletingTemplate.id);
     setIsDeleting(false);
@@ -114,50 +98,21 @@ export function TemplateGallery({
   }
 
   const renderActionButtons = (template: CardTemplate) => (
-    <div className="flex shrink-0 items-center gap-1">
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8"
-        onClick={(e) => handleClone(e, template)}
-        title="Clone template"
-        disabled={cloningId === template.id}
-      >
-        {cloningId === template.id ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <Copy className="h-4 w-4" />
-        )}
+    <div className="flex flex-wrap items-center justify-end gap-1">
+      <Button variant="outline" className="min-h-11 gap-2 px-3" disabled={externalLoading}
+        onClick={(e) => { e.stopPropagation(); handleSelect(template); }}>
+        <Check className="h-4 w-4" />Apply
       </Button>
-      {canEditTemplate(template) && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          onClick={(e) => handleEdit(e, template)}
-          title="Edit template"
-        >
-          <Pencil className="h-4 w-4" />
+      {canManageLayouts && <>
+        <Button variant="ghost" className="min-h-11 gap-2 px-3" onClick={(e) => handleEdit(e, template)}>
+          <Pencil className="h-4 w-4" />Edit
         </Button>
-      )}
-      {canDeleteTemplate(template) && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-          onClick={(e) => handleDelete(e, template)}
-          title="Delete template"
-        >
-          <Trash2 className="h-4 w-4" />
+        <Button variant="ghost" className="min-h-11 gap-2 px-3 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={(e) => handleDelete(e, template)}>
+          <Trash2 className="h-4 w-4" />Delete
         </Button>
-      )}
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8"
-        onClick={(e) => handlePreview(e, template)}
-      >
-        <Eye className="h-4 w-4" />
+      </>}
+      <Button variant="ghost" className="min-h-11 gap-2 px-3" onClick={(e) => handlePreview(e, template)}>
+        <Eye className="h-4 w-4" />View
       </Button>
     </div>
   );
@@ -220,11 +175,12 @@ export function TemplateGallery({
                     </Badge>
                   )}
                 </div>
-                {renderActionButtons(userTemplate)}
+
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground">
+              {renderActionButtons(userTemplate)}
+              <p className="mt-3 text-sm text-muted-foreground">
                 {userTemplate.description || "Your previously saved card design."}
               </p>
             </CardContent>
@@ -339,6 +295,7 @@ export function TemplateGallery({
         open={!!previewTemplate}
         onOpenChange={(open) => !open && setPreviewTemplate(null)}
         onSelect={handleSelect}
+        selectLabel="Apply"
       />
 
       {/* Edit Template Dialog */}

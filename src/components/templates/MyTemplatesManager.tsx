@@ -33,7 +33,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, Pencil, Trash2, Users, Lock, Palette, Eye } from "lucide-react";
 import { TemplatePreviewDialog } from "./TemplatePreviewDialog";
 import { useTemplates, CardTemplate, TemplateVisibility } from "@/hooks/useTemplates";
-import { useAuth } from "@/contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
+import { useAuth, PERMANENT_SUPER_ADMIN_EMAIL } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 
 interface MyTemplatesManagerProps {
@@ -42,7 +43,10 @@ interface MyTemplatesManagerProps {
 }
 
 export function MyTemplatesManager({ open, onOpenChange }: MyTemplatesManagerProps) {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
+  const navigate = useNavigate();
+  const canManageLayouts = isAdmin && user?.email?.toLowerCase() === PERMANENT_SUPER_ADMIN_EMAIL;
+  const applyTemplate = (template: CardTemplate) => { onOpenChange(false); navigate(`/dashboard/layout-templates?apply=${encodeURIComponent(template.id)}`); };
   const { templates, loading, updateTemplate, deleteTemplate } = useTemplates();
   const [editingTemplate, setEditingTemplate] = useState<CardTemplate | null>(null);
   const [deletingTemplate, setDeletingTemplate] = useState<CardTemplate | null>(null);
@@ -65,7 +69,7 @@ export function MyTemplatesManager({ open, onOpenChange }: MyTemplatesManagerPro
   };
 
   const handleSaveEdit = async () => {
-    if (!editingTemplate || !editName.trim()) return;
+    if (!canManageLayouts || !editingTemplate || !editName.trim()) return;
     setSaving(true);
     const success = await updateTemplate(editingTemplate.id, {
       name: editName.trim(),
@@ -77,7 +81,7 @@ export function MyTemplatesManager({ open, onOpenChange }: MyTemplatesManagerPro
   };
 
   const handleDelete = async () => {
-    if (!deletingTemplate) return;
+    if (!canManageLayouts || !deletingTemplate) return;
     setSaving(true);
     const success = await deleteTemplate(deletingTemplate.id);
     if (success) setDeletingTemplate(null);
@@ -122,7 +126,7 @@ export function MyTemplatesManager({ open, onOpenChange }: MyTemplatesManagerPro
                   return (
                     <Card key={template.id} className="overflow-hidden">
                       <CardHeader className="py-3">
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-3">
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary/20 to-primary/5">
                               <Palette className="h-5 w-5 text-primary" />
@@ -140,26 +144,28 @@ export function MyTemplatesManager({ open, onOpenChange }: MyTemplatesManagerPro
                               </p>
                             </div>
                           </div>
-                          <div className="flex shrink-0 items-center gap-1">
+                          <div className="flex flex-wrap items-center gap-1">
+                            <Button variant="outline" className="min-h-11" onClick={() => applyTemplate(template)}>Apply</Button>
                             <Button
                               variant="ghost"
-                              size="icon"
+                              className="min-h-11 gap-2 px-3"
                               onClick={() => setPreviewTemplate(template)}
                               title="View template"
                             >
-                              <Eye className="h-4 w-4" />
+                              <Eye className="h-4 w-4" />View
                             </Button>
-                            <Button variant="ghost" size="icon" onClick={() => handleEdit(template)} title="Edit template">
-                              <Pencil className="h-4 w-4" />
+                            {canManageLayouts && <>
+                            <Button variant="ghost" className="min-h-11 gap-2" onClick={() => handleEdit(template)} aria-label="Edit" title="Edit template">
+                              <Pencil className="h-4 w-4" />Edit
                             </Button>
                             <Button
                               variant="ghost"
-                              size="icon"
-                              className="text-destructive hover:text-destructive"
-                              onClick={() => setDeletingTemplate(template)}
+                              className="min-h-11 gap-2 text-destructive hover:text-destructive"
+                              aria-label="Delete" onClick={() => setDeletingTemplate(template)}
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 className="h-4 w-4" />Delete
                             </Button>
+                            </>}
                           </div>
                         </div>
                       </CardHeader>
@@ -267,7 +273,8 @@ export function MyTemplatesManager({ open, onOpenChange }: MyTemplatesManagerPro
         template={previewTemplate}
         open={!!previewTemplate}
         onOpenChange={(o) => !o && setPreviewTemplate(null)}
-        onSelect={() => setPreviewTemplate(null)}
+        onSelect={applyTemplate}
+        selectLabel="Apply"
       />
     </>
   );

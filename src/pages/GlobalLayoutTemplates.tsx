@@ -1,10 +1,10 @@
 import atelierBg from "@/assets/layout-templates/atelier-bg.webp";
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Eye, LayoutTemplate, Link2, Loader2, Pencil, Plus, RefreshCw, UploadCloud } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Eye, LayoutTemplate, Link2, Loader2, Pencil, Plus, RefreshCw, UploadCloud, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth, PERMANENT_SUPER_ADMIN_EMAIL } from "@/contexts/AuthContext";
 import { useTemplates, type CardTemplate } from "@/hooks/useTemplates";
 import type { Tables } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
@@ -14,13 +14,18 @@ import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, A
 import PageBackButton from "@/components/PageBackButton";
 import { SaveTemplateDialog } from "@/components/templates/SaveTemplateDialog";
 import { TemplatePreviewDialog } from "@/components/templates/TemplatePreviewDialog";
+import { EditTemplateDialog } from "@/components/templates/EditTemplateDialog";
 import { MyTemplatesManager } from "@/components/templates/MyTemplatesManager";
 import { LayoutCoverChoice } from "@/components/templates/LayoutCoverChoice";
 import { applyLayoutToOwnedCards, updateOwnedLayout } from "@/lib/layoutTemplateActions";
 
 export default function GlobalLayoutTemplates() {
-  const { user } = useAuth();
-  const { templates, loading, loadTemplates } = useTemplates();
+  const { user, isAdmin } = useAuth();
+  const canManageLayouts = isAdmin && user?.email?.toLowerCase() === PERMANENT_SUPER_ADMIN_EMAIL;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [editing, setEditing] = useState<CardTemplate | null>(null);
+  const [deleting, setDeleting] = useState<CardTemplate | null>(null);
+  const { templates, loading, loadTemplates, deleteTemplate } = useTemplates();
   const [cards, setCards] = useState<Tables<"cards">[]>([]);
   const [cardsLoading, setCardsLoading] = useState(true);
   const [sourceId, setSourceId] = useState("");
@@ -66,6 +71,14 @@ export default function GlobalLayoutTemplates() {
     finally { setBusy(false); }
   };
 
+  useEffect(() => {
+    const id = searchParams.get("apply");
+    if (!id || loading || cardsLoading) return;
+    const template = templates.find(item => item.id === id);
+    if (template) { setKeepCover(true); setPending({ template, action: "apply" }); }
+    setSearchParams(previous => { previous.delete("apply"); return previous; }, { replace: true });
+  }, [searchParams, templates, loading, cardsLoading, setSearchParams]);
+
   const own = templates.filter(template => template.owner_id === user?.id);
   const shared = templates.filter(template => template.owner_id !== user?.id);
   const renderTemplates = (items: CardTemplate[]) => <div className="grid gap-5 sm:grid-cols-2">
@@ -78,9 +91,9 @@ export default function GlobalLayoutTemplates() {
           <div><h3 className="break-words text-lg font-semibold text-foreground">{template.name}</h3>{template.description && <p className="mt-1 break-words text-sm text-muted-foreground">{template.description}</p>}</div>
           <div className="flex flex-wrap items-center gap-3 text-sm"><span className="capitalize text-muted-foreground">{template.visibility}</span><span className="flex items-center gap-1.5 text-primary"><Link2 className="h-4 w-4" />{linked} of your cards linked</span></div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" className="min-h-11 gap-2" onClick={() => setPreview(template)}><Eye className="h-4 w-4" />Preview</Button>
-            <Button className="min-h-11 gap-2" disabled={!cards.length || cardsLoading} onClick={() => { setKeepCover(true); setPending({ template, action: "apply" }); }}><Link2 className="h-4 w-4" />Apply to all my cards</Button>
-            {template.owner_id === user?.id && <Button variant="outline" className="min-h-11 gap-2" disabled={!source} onClick={() => setPending({ template, action: "update" })}><UploadCloud className="h-4 w-4" />Update from source card</Button>}
+            <Button variant="outline" className="min-h-11 gap-2" onClick={() => setPreview(template)}><Eye className="h-4 w-4" />View</Button>
+            <Button className="min-h-11 gap-2" disabled={!cards.length || cardsLoading} onClick={() => { setKeepCover(true); setPending({ template, action: "apply" }); }}><Link2 className="h-4 w-4" />Apply</Button>
+            {canManageLayouts && <><Button variant="outline" className="min-h-11 gap-2" onClick={() => setEditing(template)}><Pencil className="h-4 w-4" />Edit</Button><Button variant="ghost" className="min-h-11 gap-2 text-destructive" onClick={() => setDeleting(template)}><Trash2 className="h-4 w-4" />Delete</Button></>}
           </div>
         </div>
       </article>;
@@ -110,8 +123,13 @@ export default function GlobalLayoutTemplates() {
       </>}
     </div>
     {source && <SaveTemplateDialog open={saveOpen} onOpenChange={setSaveOpen} card={source} onSaved={() => { void loadTemplates(); }} />}
+    <EditTemplateDialog template={editing} open={!!editing && canManageLayouts} onOpenChange={value => { if (!value) { setEditing(null); void loadTemplates(); } }} />
+    <AlertDialog open={!!deleting && canManageLayouts} onOpenChange={value => { if (!value && !busy) setDeleting(null); }}>
+      <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete this template?</AlertDialogTitle><AlertDialogDescription>Delete “{deleting?.name}”? This cannot be undone. Existing cards will not be deleted.</AlertDialogDescription></AlertDialogHeader>
+      <AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel><Button variant="destructive" disabled={busy} onClick={async () => { if (!deleting || !canManageLayouts || busy) return; setBusy(true); try { if (await deleteTemplate(deleting.id)) { setDeleting(null); await loadTemplates(); } } finally { setBusy(false); } }}>Delete Template</Button></AlertDialogFooter></AlertDialogContent>
+    </AlertDialog>
     <MyTemplatesManager open={manageOpen} onOpenChange={value => { setManageOpen(value); if (!value) void loadTemplates(); }} />
-    <TemplatePreviewDialog template={preview} open={!!preview} onOpenChange={value => { if (!value) setPreview(null); }} onSelect={template => { setPreview(null); setKeepCover(true); setPending({ template, action: "apply" }); }} />
+    <TemplatePreviewDialog template={preview} open={!!preview} onOpenChange={value => { if (!value) setPreview(null); }} selectLabel="Apply" onSelect={template => { setPreview(null); setKeepCover(true); setPending({ template, action: "apply" }); }} />
     <AlertDialog open={!!pending} onOpenChange={value => { if (!value && !busy) { setPending(null); setError(null); } }}><AlertDialogContent className="max-h-[90dvh] overflow-y-auto"><AlertDialogHeader><AlertDialogTitle>{pending?.action === "apply" ? `Apply “${pending.template.name}” to all ${cards.length} cards?` : `Update “${pending?.template.name}”?`}</AlertDialogTitle><AlertDialogDescription>{pending?.action === "apply" ? "Your cards will stay linked and follow future layout changes. Their design, theme and showcase content will be replaced; names, title, subtitle, description, contacts and payment details stay unchanged." : `Use the saved design of ${source?.full_name ?? "your source card"}. All cards linked to this template will receive its updated theme and showcase content. Personal branding and contacts stay unchanged.`}</AlertDialogDescription></AlertDialogHeader>{pending?.action === "apply" && <LayoutCoverChoice keepCover={keepCover} onChange={setKeepCover} layoutCover={pending.template.layout_data.cover_url} allCards disabled={busy} />}{error && <p role="alert" className="text-sm text-destructive">{error}</p>}<AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel><Button onClick={confirm} disabled={busy} className="min-h-11 gap-2">{busy && <Loader2 className="h-4 w-4 animate-spin" />}{pending?.action === "apply" ? "Apply and link all my cards" : "Update linked layout"}</Button></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </main>;
 }
