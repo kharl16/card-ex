@@ -144,23 +144,23 @@ export function MyTemplatesManager({ open, onOpenChange }: MyTemplatesManagerPro
                               </p>
                             </div>
                           </div>
-                          <div className="flex flex-wrap items-center gap-1">
-                            <Button variant="outline" className="min-h-11" onClick={() => applyTemplate(template)}>Apply</Button>
+                          <div className="flex w-full flex-nowrap items-center gap-1">
+                            <Button variant="outline" className="min-h-11 min-w-11 flex-1 gap-1 px-1 text-xs sm:text-sm" onClick={() => applyTemplate(template)}>Apply</Button>
                             <Button
                               variant="ghost"
-                              className="min-h-11 gap-2 px-3"
+                              className="min-h-11 min-w-11 flex-1 gap-1 px-1 text-xs sm:text-sm"
                               onClick={() => setPreviewTemplate(template)}
                               title="View template"
                             >
                               <Eye className="h-4 w-4" />View
                             </Button>
                             {canManageLayouts && <>
-                            <Button variant="ghost" className="min-h-11 gap-2" onClick={() => handleEdit(template)} aria-label="Edit" title="Edit template">
+                            <Button variant="ghost" className="min-h-11 min-w-11 flex-1 gap-1 px-1 text-xs sm:text-sm" onClick={() => handleEdit(template)} aria-label="Edit" title="Edit template">
                               <Pencil className="h-4 w-4" />Edit
                             </Button>
                             <Button
                               variant="ghost"
-                              className="min-h-11 gap-2 text-destructive hover:text-destructive"
+                              className="min-h-11 min-w-11 flex-1 gap-1 px-1 text-xs sm:text-sm text-destructive hover:text-destructive"
                               aria-label="Delete" onClick={() => setDeletingTemplate(template)}
                             >
                               <Trash2 className="h-4 w-4" />Delete

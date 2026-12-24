@@ -98,20 +98,20 @@ export function TemplateGallery({
   }
 
   const renderActionButtons = (template: CardTemplate) => (
-    <div className="flex flex-wrap items-center justify-end gap-1">
-      <Button variant="outline" className="min-h-11 gap-2 px-3" disabled={externalLoading}
+    <div className="flex w-full flex-nowrap items-center gap-1">
+      <Button variant="outline" className="min-h-11 min-w-11 flex-1 gap-1 px-1 text-xs sm:text-sm" disabled={externalLoading}
         onClick={(e) => { e.stopPropagation(); handleSelect(template); }}>
         <Check className="h-4 w-4" />Apply
       </Button>
       {canManageLayouts && <>
-        <Button variant="ghost" className="min-h-11 gap-2 px-3" onClick={(e) => handleEdit(e, template)}>
+        <Button variant="ghost" className="min-h-11 min-w-11 flex-1 gap-1 px-1 text-xs sm:text-sm" onClick={(e) => handleEdit(e, template)}>
           <Pencil className="h-4 w-4" />Edit
         </Button>
-        <Button variant="ghost" className="min-h-11 gap-2 px-3 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={(e) => handleDelete(e, template)}>
+        <Button variant="ghost" className="min-h-11 min-w-11 flex-1 gap-1 px-1 text-xs sm:text-sm text-destructive hover:text-destructive hover:bg-destructive/10" onClick={(e) => handleDelete(e, template)}>
           <Trash2 className="h-4 w-4" />Delete
         </Button>
       </>}
-      <Button variant="ghost" className="min-h-11 gap-2 px-3" onClick={(e) => handlePreview(e, template)}>
+      <Button variant="ghost" className="min-h-11 min-w-11 flex-1 gap-1 px-1 text-xs sm:text-sm" onClick={(e) => handlePreview(e, template)}>
         <Eye className="h-4 w-4" />View
       </Button>
     </div>
@@ -264,7 +264,7 @@ export function TemplateGallery({
                       <CardDescription className="mt-1">Pre-designed template</CardDescription>
                     </div>
                   </div>
-                  <div className="mt-3 flex justify-end border-t pt-2">
+                  <div className="mt-3 border-t pt-2">
                     {renderActionButtons(template)}
                   </div>
                 </CardHeader>

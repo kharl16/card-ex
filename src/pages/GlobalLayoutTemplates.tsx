@@ -90,10 +90,10 @@ export default function GlobalLayoutTemplates() {
         <div className="space-y-4 p-4 sm:p-5">
           <div><h3 className="break-words text-lg font-semibold text-foreground">{template.name}</h3>{template.description && <p className="mt-1 break-words text-sm text-muted-foreground">{template.description}</p>}</div>
           <div className="flex flex-wrap items-center gap-3 text-sm"><span className="capitalize text-muted-foreground">{template.visibility}</span><span className="flex items-center gap-1.5 text-primary"><Link2 className="h-4 w-4" />{linked} of your cards linked</span></div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" className="min-h-11 gap-2" onClick={() => setPreview(template)}><Eye className="h-4 w-4" />View</Button>
-            <Button className="min-h-11 gap-2" disabled={!cards.length || cardsLoading} onClick={() => { setKeepCover(true); setPending({ template, action: "apply" }); }}><Link2 className="h-4 w-4" />Apply</Button>
-            {canManageLayouts && <><Button variant="outline" className="min-h-11 gap-2" onClick={() => setEditing(template)}><Pencil className="h-4 w-4" />Edit</Button><Button variant="ghost" className="min-h-11 gap-2 text-destructive" onClick={() => setDeleting(template)}><Trash2 className="h-4 w-4" />Delete</Button></>}
+          <div className="flex w-full flex-nowrap gap-1">
+            <Button variant="outline" className="min-h-11 min-w-11 flex-1 gap-1 px-1 text-xs sm:text-sm" onClick={() => setPreview(template)}><Eye className="h-4 w-4" />View</Button>
+            <Button className="min-h-11 min-w-11 flex-1 gap-1 px-1 text-xs sm:text-sm" disabled={!cards.length || cardsLoading} onClick={() => { setKeepCover(true); setPending({ template, action: "apply" }); }}><Link2 className="h-4 w-4" />Apply</Button>
+            {canManageLayouts && <><Button variant="outline" className="min-h-11 min-w-11 flex-1 gap-1 px-1 text-xs sm:text-sm" onClick={() => setEditing(template)}><Pencil className="h-4 w-4" />Edit</Button><Button variant="ghost" className="min-h-11 min-w-11 flex-1 gap-1 px-1 text-xs sm:text-sm text-destructive" onClick={() => setDeleting(template)}><Trash2 className="h-4 w-4" />Delete</Button></>}
           </div>
         </div>
       </article>;
