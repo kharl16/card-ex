@@ -12,7 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Loader2, Palette, Sparkles, Globe, Users, Lock, Eye, Image, Pencil, Check, Trash2 } from "lucide-react";
+import { Loader2, Palette, Sparkles, Globe, Users, Lock, Eye, Image, Pencil, Check, Trash2, ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
 import { useTemplates, CardTemplate, TemplateVisibility } from "@/hooks/useTemplates";
 import { TemplatePreviewDialog } from "./TemplatePreviewDialog";
@@ -129,7 +129,7 @@ export function TemplateGallery({
       <div className="grid gap-4 md:grid-cols-2">
         <Card
           className={cn(
-            "cursor-pointer border-2 transition-all hover:border-primary hover:shadow-lg",
+            "glass-shimmer group isolate cursor-pointer border-primary/60 bg-gradient-to-br from-primary/15 via-card to-card shadow-lg shadow-primary/10 transition-all hover:border-primary hover:shadow-primary/20",
             selectedId === "scratch" && "border-primary ring-2 ring-primary/20"
           )}
           onClick={() => {
@@ -137,21 +137,26 @@ export function TemplateGallery({
             onBuildFromScratch();
           }}
         >
-          <CardHeader className="pb-3">
+          <span aria-hidden="true" className="guilloche-rosette pointer-events-none absolute -right-12 -top-12 h-48 w-48 opacity-60" />
+          <CardHeader className="relative pb-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-br from-primary/20 to-primary/5">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-gradient-to-br from-primary/30 to-primary/10 shadow-sm shadow-primary/20">
                 <Sparkles className="h-6 w-6 text-primary" />
               </div>
-              <div>
-                <CardTitle className="text-lg">Build Your Own Card</CardTitle>
+              <div className="min-w-0">
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Your signature design</p>
+                <CardTitle className="text-xl leading-tight text-primary">Build Your Own Card</CardTitle>
                 <CardDescription>Start from scratch and fully customize</CardDescription>
               </div>
             </div>
           </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              Create a completely custom card with the default Card-Ex styling. Perfect for unique designs.
-            </p>
+          <CardContent className="relative">
+            <div className="flex min-h-11 items-center justify-between gap-3 border-t border-primary/20 pt-3">
+              <p className="text-sm font-medium text-foreground/80">Your photos. Your colors. Your style.</p>
+              <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/15 text-primary transition-colors group-hover:bg-primary/25">
+                <ArrowUpRight className="h-5 w-5" />
+              </span>
+            </div>
           </CardContent>
         </Card>
 
