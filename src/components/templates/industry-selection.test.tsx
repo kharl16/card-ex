@@ -41,7 +41,7 @@ describe("industry selection in onboarding and existing cards", () => {
       expect(updates.at(-1)).not.toHaveProperty("cover_url");
       expect(updates.at(-1)).not.toHaveProperty("email");
       expect(updates.at(-1)).not.toHaveProperty("full_name");
-      expect(updates.at(-1)).toMatchObject({ showcase_display_mode: "immersive", carousel_settings: template.layout_data.carousel_settings, theme: { ...template.layout_data.theme, layoutKeepCover: true } });
+      expect(updates.at(-1)).toMatchObject({ showcase_display_mode: "immersive", carousel_settings: template.layout_data.carousel_settings, theme: { ...template.layout_data.theme, layoutKeepCover: true, layoutTemplateId: String(templates.indexOf(template)), layoutTemplateName: template.name } });
     });
   }
 });

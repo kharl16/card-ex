@@ -12,7 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Loader2, Palette, Sparkles, User, Globe, Users, Lock, Eye, Image, Pencil, Check, Trash2 } from "lucide-react";
+import { Loader2, Palette, Sparkles, Globe, Users, Lock, Eye, Image, Pencil, Check, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTemplates, CardTemplate, TemplateVisibility } from "@/hooks/useTemplates";
 import { TemplatePreviewDialog } from "./TemplatePreviewDialog";
@@ -38,14 +38,16 @@ interface TemplateGalleryProps {
   onSelectTemplate: (template: CardTemplate) => void;
   onBuildFromScratch: () => void;
   loading?: boolean;
+  currentLayout?: { id: string | null; name: string | null };
 }
 
 export function TemplateGallery({
   onSelectTemplate,
   onBuildFromScratch,
   loading: externalLoading,
+  currentLayout,
 }: TemplateGalleryProps) {
-  const { templates, userTemplate, loading, deleteTemplate } = useTemplates();
+  const { templates, loading, deleteTemplate } = useTemplates();
   const { user, isAdmin } = useAuth();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [previewTemplate, setPreviewTemplate] = useState<CardTemplate | null>(null);
@@ -97,6 +99,9 @@ export function TemplateGallery({
     );
   }
 
+  const activeId = currentLayout?.id;
+  const activeName = templates.find(template => template.id === activeId)?.name || currentLayout?.name || "Custom design";
+
   const renderActionButtons = (template: CardTemplate) => (
     <div className="flex w-full flex-nowrap items-center gap-1">
       <Button variant="outline" className="min-h-11 min-w-11 flex-1 gap-1 px-1 text-xs sm:text-sm" disabled={externalLoading}
@@ -119,6 +124,7 @@ export function TemplateGallery({
 
   return (
     <div className="space-y-8">
+      {currentLayout && <p role="status" aria-live="polite" className="text-sm text-muted-foreground">Current layout: <span className="font-semibold text-foreground">{activeName}</span></p>}
       {/* Build from scratch option */}
       <div className="grid gap-4 md:grid-cols-2">
         <Card
@@ -149,43 +155,7 @@ export function TemplateGallery({
           </CardContent>
         </Card>
 
-        {userTemplate && (
-          <Card
-            className={cn(
-              "cursor-pointer border-2 transition-all hover:border-primary hover:shadow-lg",
-              selectedId === userTemplate.id && "border-primary ring-2 ring-primary/20"
-            )}
-            onClick={() => handleSelect(userTemplate)}
-          >
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-to-br from-accent/20 to-accent/5">
-                  <User className="h-6 w-6 text-accent" />
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <CardTitle className="text-lg">{userTemplate.name}</CardTitle>
-                    <Badge variant="secondary" className="text-xs">My Template</Badge>
-                  </div>
-                  <CardDescription>Your saved personal template</CardDescription>
-                  {getTemplateImageCount(userTemplate) > 0 && (
-                    <Badge variant="outline" className="text-xs flex items-center gap-1">
-                      <Image className="h-3 w-3" />
-                      {getTemplateImageCount(userTemplate)}
-                    </Badge>
-                  )}
-                </div>
 
-              </div>
-            </CardHeader>
-            <CardContent>
-              {renderActionButtons(userTemplate)}
-              <p className="mt-3 text-sm text-muted-foreground">
-                {userTemplate.description || "Your previously saved card design."}
-              </p>
-            </CardContent>
-          </Card>
-        )}
       </div>
 
       {/* Admin Templates */}
@@ -221,7 +191,7 @@ export function TemplateGallery({
                 key={template.id}
                 className={cn(
                   "cursor-pointer border-2 transition-all hover:border-primary hover:shadow-lg",
-                  selectedId === template.id && "border-primary ring-2 ring-primary/20"
+                  (currentLayout ? activeId === template.id : selectedId === template.id) && "border-primary ring-2 ring-primary/20"
                 )}
                 onClick={() => handleSelect(template)}
               >
@@ -244,6 +214,7 @@ export function TemplateGallery({
                     )}
                     <div className="flex-1 min-w-0">
                       <CardTitle className="text-lg break-words">{template.name}</CardTitle>
+                      {activeId === template.id && <Badge variant="outline" className="mt-1">Current layout</Badge>}
                       <div className="mt-1 flex items-center gap-2 flex-wrap">
                         {industryLabel(template.category) && (
                           <Badge variant="secondary" className="text-xs">{industryLabel(template.category)}</Badge>
@@ -279,7 +250,7 @@ export function TemplateGallery({
         </div>
       )}
 
-      {templates.length === 0 && !userTemplate && (
+      {templates.length === 0 && (
         <div className="rounded-lg border border-dashed p-8 text-center">
           <Palette className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
           <h3 className="mb-2 font-semibold">No templates available yet</h3>

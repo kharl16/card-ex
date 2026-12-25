@@ -19,17 +19,17 @@ describe("layout account actions", () => {
     state.isAdmin = email !== "member@example.test";
     const select = vi.fn();
     render(<TemplateGallery onSelectTemplate={select} onBuildFromScratch={vi.fn()} />);
-    fireEvent.click(screen.getAllByRole("button", { name: "Apply" })[1]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Apply" })[0]);
     expect(select).toHaveBeenCalledOnce();
     expect(select).toHaveBeenCalledWith(state.templates[0]);
     expect(screen.queryByTitle("Clone template")).not.toBeInTheDocument();
-    expect(screen.queryAllByRole("button", { name: "Edit" })).toHaveLength(email === "kharl16@gmail.com" ? 2 : 0);
-    expect(screen.queryAllByRole("button", { name: "Delete" })).toHaveLength(email === "kharl16@gmail.com" ? 2 : 0);
+    expect(screen.queryAllByRole("button", { name: "Edit" })).toHaveLength(email === "kharl16@gmail.com" ? 1 : 0);
+    expect(screen.queryAllByRole("button", { name: "Delete" })).toHaveLength(email === "kharl16@gmail.com" ? 1 : 0);
   });
   it("View opens the chosen preview without applying", () => {
     const select = vi.fn();
     render(<TemplateGallery onSelectTemplate={select} onBuildFromScratch={vi.fn()} />);
-    fireEvent.click(screen.getAllByRole("button", { name: "View" })[1]);
+    fireEvent.click(screen.getAllByRole("button", { name: "View" })[0]);
     expect(screen.getByRole("dialog")).toHaveTextContent("Viewing Events Layout");
     expect(select).not.toHaveBeenCalled();
   });
@@ -52,4 +52,22 @@ describe("layout account actions", () => {
     expect(await screen.findByRole("button", { name: "Apply" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
   });
+});
+
+
+it("does not feature the saved personal copy above the normal list", () => {
+  render(<TemplateGallery onSelectTemplate={vi.fn()} onBuildFromScratch={vi.fn()} />);
+  expect(screen.queryByText("My Template")).not.toBeInTheDocument();
+  expect(screen.queryByText("Your saved personal template")).not.toBeInTheDocument();
+});
+
+it("uses the applied layout rather than an unconfirmed choice, and follows refreshed card state", () => {
+  const props = { onSelectTemplate: vi.fn(), onBuildFromScratch: vi.fn() };
+  const view = render(<TemplateGallery {...props} currentLayout={{ id: "layout", name: "Old name" }} />);
+  expect(screen.getByRole("status")).toHaveTextContent("Current layout: Events Layout");
+  expect(screen.getByText("Current layout", { exact: true })).toBeVisible();
+  view.rerender(<TemplateGallery {...props} currentLayout={{ id: null, name: "Earlier design" }} />);
+  fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+  expect(screen.getByRole("status")).toHaveTextContent("Current layout: Earlier design");
+  expect(screen.queryByText("Current layout", { exact: true })).not.toBeInTheDocument();
 });

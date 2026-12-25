@@ -8,7 +8,7 @@ const db = vi.hoisted(() => ({ update: vi.fn(), eq: vi.fn(), select: vi.fn() }))
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ update: db.update }) } }));
 const backup = vi.hoisted(() => ({ backupCardLayouts: vi.fn(), fillMissingLogo: vi.fn(), getLayoutBackup: vi.fn(), undoCardLayout: vi.fn() }));
 vi.mock("@/lib/layoutBackup", () => backup);
-vi.mock("./TemplateGallery", () => ({ TemplateGallery: ({ onSelectTemplate }: any) => <button onClick={() => onSelectTemplate({ id: "layout", name: "Ocean", layout_data: { theme: { primary: "blue" }, cover_url: "/layout.jpg", logo_url: "/layout-logo.png" } })}>Select Ocean</button> }));
+vi.mock("./TemplateGallery", () => ({ TemplateGallery: ({ onSelectTemplate, currentLayout }: any) => <><p role="status">Current layout: {currentLayout.name || currentLayout.id || "Custom design"}</p><button onClick={() => onSelectTemplate({ id: "layout", name: "Ocean", layout_data: { theme: { primary: "blue" }, cover_url: "/layout.jpg", logo_url: "/layout-logo.png" } })}>Select Ocean</button></> }));
 const card = {
   id: "card",
   user_id: "owner",
@@ -135,4 +135,30 @@ it("keeps the Undo choice when undoing fails", async () => {
   await waitFor(() => expect(screen.getByRole("alert")).toBeVisible());
   expect(screen.getByRole("button", { name: "Undo last layout change" })).toBeEnabled();
   expect(applied).not.toHaveBeenCalled();
+});
+
+
+it("records the current layout even when Stay linked is turned off", async () => {
+  const applied = open();
+  fireEvent.click(screen.getByText("Stay linked", { exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Apply Template" }));
+  await waitFor(() => expect(applied).toHaveBeenCalledOnce());
+  expect(db.update.mock.calls[0][0]).toMatchObject({ linked_template_id: null, theme: { layoutTemplateId: "layout", layoutTemplateName: "Ocean" } });
+  expect(screen.getByRole("status")).toHaveTextContent("Current layout: Ocean");
+});
+
+it("updates the name immediately after Undo and Redo from returned card data", async () => {
+  backup.getLayoutBackup.mockResolvedValue({ layoutName: "Ocean", isRedo: false, createdAt: "2026-12-16T07:00:00Z" });
+  backup.undoCardLayout.mockImplementationOnce(async () => {
+    backup.getLayoutBackup.mockResolvedValue({ layoutName: "Ocean", isRedo: true, createdAt: "2026-12-16T07:00:00Z" });
+    return { ...card, theme: { layoutTemplateId: "earlier", layoutTemplateName: "Earlier Layout" } };
+  }).mockImplementationOnce(async () => {
+    backup.getLayoutBackup.mockResolvedValue({ layoutName: "Ocean", isRedo: false, createdAt: "2026-12-16T07:00:00Z" });
+    return { ...card, theme: { layoutTemplateId: "layout", layoutTemplateName: "Ocean" } };
+  });
+  render(<ChangeTemplateDialog card={{ ...card, theme: { layoutTemplateName: "Ocean" } }} open onOpenChange={() => {}} onApplied={vi.fn()} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Undo last layout change" }));
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Current layout: Earlier Layout"));
+  fireEvent.click(await screen.findByRole("button", { name: "Redo layout change" }));
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Current layout: Ocean"));
 });

@@ -123,6 +123,8 @@ export function buildCardSnapshot(
   // Visual ambience belongs to the design; dashboard syncing belongs to the owner.
   delete theme.dashboardThemeSync;
   delete theme.layoutKeepCover;
+  delete theme.layoutTemplateId;
+  delete theme.layoutTemplateName;
   
   /**
    * Normalize any carousel image array to unified {url, alt, order} shape

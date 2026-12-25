@@ -4,13 +4,16 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getLayoutBackup, undoCardLayout, type LayoutBackup } from "@/lib/layoutBackup";
 
+import type { Tables } from "@/integrations/supabase/types";
+
 interface Props {
   cardId: string;
-  onUndone: () => void;
+  revision?: unknown;
+  onUndone: (restored?: Tables<"cards">) => void;
 }
 
 /** One-tap undo (and redo) of the last layout applied to this card. */
-export function LayoutUndo({ cardId, onUndone }: Props) {
+export function LayoutUndo({ cardId, revision, onUndone }: Props) {
   const [backup, setBackup] = useState<LayoutBackup | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +22,7 @@ export function LayoutUndo({ cardId, onUndone }: Props) {
     let active = true;
     getLayoutBackup(cardId).then(b => { if (active) setBackup(b); }).catch(() => { if (active) setBackup(null); });
     return () => { active = false; };
-  }, [cardId]);
+  }, [cardId, revision]);
 
   if (!backup) return null;
   const when = new Date(backup.createdAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -30,9 +33,10 @@ export function LayoutUndo({ cardId, onUndone }: Props) {
     setBusy(true);
     setError(null);
     try {
-      await undoCardLayout(cardId);
+      const restored = await undoCardLayout(cardId);
+      setBackup(await getLayoutBackup(cardId).catch(() => null));
       toast.success(backup.isRedo ? "Layout put back on your card." : "Layout change undone. Your card is back to its earlier design.");
-      onUndone();
+      onUndone(restored);
     } catch (cause) {
       console.error("[LayoutUndo] failed:", cause);
       setError("Couldn't undo right now. Nothing was changed; please try again.");

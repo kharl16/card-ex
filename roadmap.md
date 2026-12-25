@@ -114,3 +114,4 @@
 - [x] Layout options show Apply and labeled View for everyone, Edit/Delete only for kharl16@gmail.com, and no Copy; 43 focused tests plus 12 phone/desktop gallery and shared-layout checks pass with mocked accounts. Existing apply confirmation and cover choice remain. Real signed-in accounts were not tested.
 
 - [x] Keep every layout action row together on phones and laptops; explained that a saved personal layout is an available option, not the current selection. Eight action tests and 18 browser checks passed at 360px, 390px and 1280px with simulated accounts; permissions and confirmation retained.
+- [x] Remove the oversized featured personal layout; retain saved layouts in the normal list. Current names/highlights follow successful apply and restored card data, including unlinked applications; 72 focused tests and phone/laptop real-component checks passed with simulated account data. Real signed-in application remains unverified.

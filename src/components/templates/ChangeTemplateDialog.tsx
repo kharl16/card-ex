@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -49,6 +49,13 @@ export function ChangeTemplateDialog({
   onOpenChange,
   onApplied,
 }: ChangeTemplateDialogProps) {
+  const [currentCard, setCurrentCard] = useState(card);
+  useEffect(() => { setCurrentCard(card); }, [card]);
+  const currentTheme = (currentCard.theme ?? {}) as Record<string, unknown>;
+  const currentLayout = {
+    id: currentCard.linked_template_id || (typeof currentTheme.layoutTemplateId === "string" ? currentTheme.layoutTemplateId : null),
+    name: typeof currentTheme.layoutTemplateName === "string" ? currentTheme.layoutTemplateName : null,
+  };
   const [pending, setPending] = useState<CardTemplate | null>(null);
   const [applying, setApplying] = useState(false);
   const [stayLinked, setStayLinked] = useState(true);
@@ -64,9 +71,13 @@ export function ChangeTemplateDialog({
       const snapshot = pending.layout_data as LayoutData;
 
       // Update only design + carousel content fields.
-      const existingCarousels = (card as { image_carousels?: Record<string, unknown> | null }).image_carousels ?? null;
+      const existingCarousels = (currentCard as { image_carousels?: Record<string, unknown> | null }).image_carousels ?? null;
       // Keep a copy of the current design first, so the change can be undone.
       const targetIds = await backupCardLayouts({ cardId: card.id, userId: card.user_id, allOwned: allMyCards }, pending.name);
+      const designUpdate = (carousels: Record<string, unknown> | null) => {
+        const update = buildTemplateDesignUpdate(snapshot, keepCover, carousels);
+        return { ...update, theme: { ...(update.theme as Record<string, unknown>), layoutTemplateId: pending.id, layoutTemplateName: pending.name } };
+      };
       let updatedCount = 0;
       if (allMyCards && !keepCover) {
         const { data: ownedCards, error: fetchError } = await supabase
@@ -76,7 +87,7 @@ export function ChangeTemplateDialog({
         if (fetchError) throw fetchError;
         for (const owned of ownedCards ?? []) {
           const perCardUpdate = {
-            ...buildTemplateDesignUpdate(snapshot, false, owned.image_carousels as Record<string, unknown> | null),
+            ...designUpdate(owned.image_carousels as Record<string, unknown> | null),
             linked_template_id: stayLinked ? pending.id : null,
           } as any;
           const { data: row, error: rowError } = await supabase
@@ -89,7 +100,7 @@ export function ChangeTemplateDialog({
         }
       } else {
         const update = {
-          ...buildTemplateDesignUpdate(snapshot, keepCover, existingCarousels),
+          ...designUpdate(existingCarousels),
           linked_template_id: stayLinked ? pending.id : null,
         } as any;
         const query = supabase.from("cards").update(update);
@@ -107,6 +118,7 @@ export function ChangeTemplateDialog({
       toast.success(
         `Template "${pending.name}" applied to ${n} card${n === 1 ? "" : "s"}${stayLinked ? " and linked for automatic updates" : ""}. Personal info was kept.`,
       );
+      setCurrentCard({ ...currentCard, ...designUpdate(existingCarousels), linked_template_id: stayLinked ? pending.id : null } as Tables<"cards">);
       setPending(null);
       onOpenChange(false);
       onApplied();
@@ -133,10 +145,11 @@ export function ChangeTemplateDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <LayoutUndo cardId={card.id} onUndone={() => { onOpenChange(false); onApplied(); }} />
+          <LayoutUndo cardId={card.id} revision={currentCard} onUndone={(restored) => { if (restored) setCurrentCard(restored); onApplied(); }} />
 
           <div className="py-4">
             <TemplateGallery
+              currentLayout={currentLayout}
               onSelectTemplate={(t) => { setPending(t); setKeepCover(true); setError(null); }}
               onBuildFromScratch={() => {
                 toast.info("To start from scratch, edit fields directly here in the editor.");
@@ -156,7 +169,7 @@ export function ChangeTemplateDialog({
               and company logo will be preserved. You can undo this afterwards from Layouts.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <LayoutCoverChoice keepCover={keepCover} onChange={setKeepCover} currentCover={card.cover_url} layoutCover={pending?.layout_data.cover_url} allCards={allMyCards} disabled={applying} />
+          <LayoutCoverChoice keepCover={keepCover} onChange={setKeepCover} currentCover={currentCard.cover_url} layoutCover={pending?.layout_data.cover_url} allCards={allMyCards} disabled={applying} />
           <div className="space-y-3">
             <label className="flex min-h-[44px] items-center gap-3 rounded-xl border border-primary/25 p-3">
               <Checkbox disabled={applying} checked={stayLinked} onCheckedChange={(v) => setStayLinked(v === true)} />

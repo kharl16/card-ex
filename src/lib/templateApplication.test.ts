@@ -119,8 +119,10 @@ describe("layout cover choice", () => {
     });
   });
   it("never exports the recipient's cover choice into a template", () => {
-    const saved = buildCardSnapshot({ theme: { layoutKeepCover: true, primary: "gold" } });
+    const saved = buildCardSnapshot({ theme: { layoutKeepCover: true, primary: "gold", layoutTemplateId: "old", layoutTemplateName: "Earlier Layout" } });
     expect(saved.theme).not.toHaveProperty("layoutKeepCover");
+    expect(saved.theme).not.toHaveProperty("layoutTemplateId");
+    expect(saved.theme).not.toHaveProperty("layoutTemplateName");
     expect(saved.theme.primary).toBe("gold");
   });
 });
