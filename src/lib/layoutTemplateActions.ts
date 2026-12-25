@@ -3,6 +3,14 @@ import { buildCardSnapshot } from "@/lib/cardSnapshot";
 import type { CardTemplate } from "@/hooks/useTemplates";
 import type { Tables } from "@/integrations/supabase/types";
 
+/** Resolve a manager selection through the caller's existing row policies, not gallery filters. */
+export async function readLayoutForApplication(templateId: string): Promise<CardTemplate> {
+  const { data, error } = await supabase.from("card_templates").select("*").eq("id", templateId).maybeSingle();
+  if (error) throw new Error("Couldn't load the selected layout. Please try Apply again.");
+  if (!data) throw new Error("This layout is no longer available or you don't have access to it.");
+  return data as unknown as CardTemplate;
+}
+
 export async function applyLayoutToOwnedCards(template: CardTemplate, userId: string, keepCover = true) {
   if (!userId) throw new Error("Sign in to apply a layout.");
   const { data, error } = await supabase.rpc("apply_owned_card_layout", {

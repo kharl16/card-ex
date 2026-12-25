@@ -1,5 +1,6 @@
 import atelierBg from "@/assets/layout-templates/atelier-bg.webp";
 import { useCallback, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { Eye, LayoutTemplate, Link2, Loader2, Pencil, Plus, RefreshCw, UploadCloud, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -17,7 +18,7 @@ import { TemplatePreviewDialog } from "@/components/templates/TemplatePreviewDia
 import { EditTemplateDialog } from "@/components/templates/EditTemplateDialog";
 import { MyTemplatesManager } from "@/components/templates/MyTemplatesManager";
 import { LayoutCoverChoice } from "@/components/templates/LayoutCoverChoice";
-import { applyLayoutToOwnedCards, updateOwnedLayout } from "@/lib/layoutTemplateActions";
+import { applyLayoutToOwnedCards, readLayoutForApplication, updateOwnedLayout } from "@/lib/layoutTemplateActions";
 
 export default function GlobalLayoutTemplates() {
   const { user, isAdmin } = useAuth();
@@ -71,13 +72,29 @@ export default function GlobalLayoutTemplates() {
     finally { setBusy(false); }
   };
 
+  const applyId = searchParams.get("apply");
+  const selectedLayout = useQuery({
+    queryKey: ["layout-application-selection", user?.id, applyId],
+    enabled: !!user && !!applyId && !loading && !cardsLoading,
+    queryFn: () => readLayoutForApplication(applyId!),
+    retry: false,
+  });
+
   useEffect(() => {
-    const id = searchParams.get("apply");
-    if (!id || loading || cardsLoading) return;
-    const template = templates.find(item => item.id === id);
-    if (template) { setKeepCover(true); setPending({ template, action: "apply" }); }
-    setSearchParams(previous => { previous.delete("apply"); return previous; }, { replace: true });
-  }, [searchParams, templates, loading, cardsLoading, setSearchParams]);
+    if (!applyId || loading || cardsLoading) return;
+    if (selectedLayout.isSuccess) {
+      setError(null);
+      setKeepCover(true);
+      setPending({ template: selectedLayout.data, action: "apply" });
+    } else if (selectedLayout.isError) {
+      setError(selectedLayout.error.message);
+    } else return;
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.delete("apply");
+      return next;
+    }, { replace: true });
+  }, [applyId, loading, cardsLoading, selectedLayout.isSuccess, selectedLayout.isError, selectedLayout.data, selectedLayout.error, setSearchParams]);
 
   const own = templates.filter(template => template.owner_id === user?.id);
   const shared = templates.filter(template => template.owner_id !== user?.id);
@@ -117,6 +134,7 @@ export default function GlobalLayoutTemplates() {
         {!cardsLoading && !cards.length && !error && <p className="text-sm text-muted-foreground">No source cards yet.</p>}
       </section>
       {error && !pending && <p role="alert" className="text-destructive">{error}</p>}
+      {applyId && selectedLayout.isFetching && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading selected layout…</p>}
       {loading ? <Loader2 aria-label="Loading layouts" className="mx-auto h-8 w-8 animate-spin text-primary" /> : <>
         <section className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">My shared layouts</h2><Button variant="outline" className="min-h-11 gap-2" onClick={() => setManageOpen(true)}><Pencil className="h-4 w-4" />Manage layouts</Button></div>{own.length ? renderTemplates(own) : <p className="py-6 text-muted-foreground">No saved layouts yet.</p>}</section>
         {shared.length > 0 && <section className="space-y-4"><h2 className="text-xl font-semibold">Available shared layouts</h2>{renderTemplates(shared)}</section>}
