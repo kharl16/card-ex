@@ -95,7 +95,7 @@ export function useGlobalProductImages(cardId: string | null | undefined) {
   useEffect(() => {
     if (!cardId) return;
     const channel = supabase
-      .channel(`card_global_image_overrides:${cardId}`)
+      .channel(`card_global_image_overrides:${cardId}:${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         {

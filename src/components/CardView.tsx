@@ -59,6 +59,8 @@ import { mergeCarouselSettings, type CarouselSettingsData } from "@/lib/carousel
 import type { Tables } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import EditSectionButton from "@/components/card/EditSectionButton";
+import type { CardEditSection } from "@/lib/cardEditSections";
 
 // Fire-and-forget analytics event tracking
 const trackCardEvent = (cardId: string, kind: "view" | "qr_scan" | "vcard_download" | "cta_click") => {
@@ -153,6 +155,8 @@ interface CardViewProps {
    * Override to tune outer spacing. Default: "px-6 pb-4".
    */
   bioBannerSectionPadding?: string;
+  /** Owner editing on the Actual Card: shows a labeled edit button on every section. */
+  onEditSection?: (section: CardEditSection) => void;
 }
 
 const iconMap: Record<string, any> = {
@@ -269,6 +273,7 @@ export default function CardView({
   bioBannerGapMobile = "gap-3",
   bioBannerGapDesktop = "sm:gap-3",
   bioBannerSectionPadding = "px-6 pb-3",
+  onEditSection,
 }: CardViewProps) {
   // Global product photos shared across all cards (with this card's hide overrides applied)
   const { visibleGlobals } = useGlobalProductImages(card?.id);
@@ -400,6 +405,9 @@ export default function CardView({
         </div>
       )}
       {/* Header using RiderHeader component */}
+      {onEditSection && (
+        <EditSectionButton label="Edit photos & logo" onClick={() => onEditSection("photos")} />
+      )}
       <RiderHeader
         coverUrl={card.cover_url}
         avatarUrl={card.avatar_url}
@@ -414,6 +422,9 @@ export default function CardView({
 
       {/* Everything below the header – normal stacking, avatar/logo stay above because of z-index in RiderHeader */}
       <div className="relative z-0">
+        {onEditSection && (
+          <EditSectionButton label="Edit name & bio" onClick={() => onEditSection("basics")} />
+        )}
         {/* Daily quote + Bible verse (shown unless owner opted out) */}
         {(card as any).show_daily_quote !== false && (
           <CardDailyQuote accentColor={basePrimary} />
@@ -515,9 +526,20 @@ export default function CardView({
           );
         })()}
 
+        {onEditSection && (
+          <EditSectionButton
+            label={(card as any).ad_banner ? "Edit featured media" : "Add featured media"}
+            empty={!(card as any).ad_banner}
+            onClick={() => onEditSection("media")}
+          />
+        )}
+
         {/* Referral Earnings Badge — public proof of successful referrals */}
         {card?.id && (card as any).show_referral_earnings && <ReferralEarningsBadge cardId={card.id} variant="card" />}
 
+        {onEditSection && (
+          <EditSectionButton label="Edit showcase" onClick={() => onEditSection("showcase")} />
+        )}
         {/* Showcase — Company Brochure, Videos, Products, Packages, Testimonies */}
         <div>
           <CardShowcase
@@ -536,6 +558,14 @@ export default function CardView({
             shareUrl={publicCardUrl}
           />
         </div>
+
+        {onEditSection && (
+          <EditSectionButton
+            label={resolvedSocialLinks.length > 0 ? "Edit social links" : "Add social links"}
+            empty={resolvedSocialLinks.length === 0}
+            onClick={() => onEditSection("social")}
+          />
+        )}
 
         {/* Gold Divider + Section Label before Social Links */}
         {resolvedSocialLinks.length > 0 && (
@@ -609,6 +639,17 @@ export default function CardView({
             })}
           </div>
         )}
+
+        {onEditSection && (() => {
+          const hasContacts = !!(card.email || card.phone || card.website || card.location || additionalContacts.length > 0);
+          return (
+            <EditSectionButton
+              label={hasContacts ? "Edit contacts" : "Add contacts"}
+              empty={!hasContacts}
+              onClick={() => onEditSection("contacts")}
+            />
+          );
+        })()}
 
         {/* Unified Contact Buttons (primary + additional together) */}
         {(card.email || card.phone || card.website || card.location || additionalContacts.length > 0) && (
@@ -801,6 +842,10 @@ export default function CardView({
           </>
         )}
 
+        {onEditSection && (
+          <EditSectionButton label="Edit QR code" onClick={() => onEditSection("qr")} />
+        )}
+
         {/* QR Code */}
         {showQRCode && card.public_url && (
           <>
@@ -831,6 +876,15 @@ export default function CardView({
             </div>
             )}
           </>
+        )}
+
+        {onEditSection && (
+          <div className="mx-6 mt-3 rounded-2xl border border-primary/40 bg-background/80 py-3">
+            <p className="px-4 pb-1 text-center text-sm font-semibold text-foreground">More card settings</p>
+            <EditSectionButton label="Colors & background" onClick={() => onEditSection("design")} />
+            <EditSectionButton label="Custom link & features" onClick={() => onEditSection("link")} />
+            <EditSectionButton label="Chat assistant" onClick={() => onEditSection("assistant")} />
+          </div>
         )}
 
         {/* Bottom padding */}
@@ -866,7 +920,7 @@ export default function CardView({
         </div>
       )}
 
-      {isInteractive && publicCardUrl && !shareDialogOpen && (
+      {isInteractive && publicCardUrl && !shareDialogOpen && !onEditSection && (
         <>
           {showInstallControl && <AddToHomeScreenButton label="Install Card-Ex" floating />}
           <DraggableShareFab onClick={() => setShareDialogOpen(true)} />

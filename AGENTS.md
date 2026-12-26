@@ -49,4 +49,5 @@
 - Match shared photo filename extensions to fetched MIME types, because optimized uploads can keep a differently formatted storage URL.
 - Mark route-overridden static head tags with data-rh="true" so Helmet replaces fallback metadata instead of duplicating it.
 
+- Edit on the Actual Card by rendering CardEditor in `focus` mode (one section per window), never a second set of forms, so validation and autosave rules stay in one place.
 - Honor theme.layoutKeepCover in layout writes only to protect covers.

@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, type MutableRefObject, type ReactNode } from "react";
 import { hasCardAccess } from "@/lib/freeAccess";
 import { FreeAccessBanner } from "@/components/dashboard/FreeAccessBanner";
 import { useParams, useNavigate } from "react-router-dom";
@@ -64,6 +64,8 @@ import { CustomUrlSection } from "@/components/editor/sections/CustomUrlSection"
 import { AITrainingSection } from "@/components/editor/sections/AITrainingSection";
 import { ChatbotNameField } from "@/components/editor/sections/ChatbotNameField";
 import { normalizeChatbotNameForSave } from "@/lib/chatbotName";
+import { ImagesSection } from "@/components/editor/sections/ImagesSection";
+import type { CardEditSection } from "@/lib/cardEditSections";
 
 type CardData = Tables<"cards">;
 
@@ -129,8 +131,39 @@ const DEFAULT_SECTION_ORDER = [
 
 type AutosaveStatus = "saved" | "saving" | "unsaved" | "error";
 
-export default function CardEditor() {
-  const { id } = useParams();
+/** Editor section behind each part of the Actual Card ("photos" has its own component). */
+const FOCUS_SECTION_IDS: Record<Exclude<CardEditSection, "photos">, string> = {
+  basics: "basic",
+  contacts: "contact",
+  social: "social",
+  showcase: "carousel",
+  media: "ad-banner",
+  qr: "qr",
+  design: "theme",
+  link: "custom-url",
+  assistant: "ai-training",
+};
+
+/** Shows one section on the Actual Card while keeping this editor's loading and saving rules. */
+export interface CardEditorFocus {
+  cardId: string;
+  section: CardEditSection;
+  /** Called after each successful save so the live card can refresh. */
+  onSaved: () => void;
+  onClose: () => void;
+  /** Lets the surrounding window close through the same save-first path as Done. */
+  closeRef: MutableRefObject<(() => void) | null>;
+  extra?: ReactNode;
+  doneLabel?: string;
+  /** Runs when Done is tapped, after the card is saved. Return false to stay open; throw to show the reason. */
+  beforeClose?: (card: CardData) => Promise<boolean>;
+}
+
+export default function CardEditor({ focus }: { focus?: CardEditorFocus } = {}) {
+  const params = useParams();
+  const id = focus?.cardId ?? params.id;
+  const [finishing, setFinishing] = useState(false);
+  const [closeError, setCloseError] = useState<string | null>(null);
   const navigate = useNavigate();
   const [card, setCard] = useState<CardData | null>(null);
   const [saving, setSaving] = useState(false);
@@ -218,7 +251,8 @@ export default function CardEditor() {
 
     if (error || !data) {
       toast.error("Card not found");
-      navigate("/dashboard");
+      if (focus) focus.onClose();
+      else navigate("/dashboard");
     } else {
       setCard(data);
       // Store initial card state for comparison
@@ -258,8 +292,8 @@ export default function CardEditor() {
     };
   }, [card]);
 
-  const performAutosave = useCallback(async () => {
-    if (!card) return;
+  const performAutosave = useCallback(async (): Promise<boolean> => {
+    if (!card) return false;
 
     // Validate before saving
     try {
@@ -282,7 +316,10 @@ export default function CardEditor() {
     } catch (error) {
       // Don't autosave if validation fails
       setAutosaveStatus("error");
-      return;
+      if (error instanceof z.ZodError) {
+        setValidationErrors(Object.fromEntries(error.issues.map((issue) => [String(issue.path[0]), issue.message])));
+      }
+      return false;
     }
 
     setAutosaveStatus("saving");
@@ -331,10 +368,12 @@ export default function CardEditor() {
 
     if (error) {
       setAutosaveStatus("error");
-    } else {
-      lastSavedCardRef.current = JSON.stringify(card);
-      setAutosaveStatus("saved");
+      return false;
     }
+    lastSavedCardRef.current = JSON.stringify(card);
+    setAutosaveStatus("saved");
+    focus?.onSaved();
+    return true;
   }, [card]);
 
   // Load extra contacts (e.g. a second mobile number) with the card itself so the
@@ -1011,6 +1050,71 @@ export default function CardEditor() {
   }
 
   if (!card) return null;
+
+  if (focus) {
+    // The window's X only saves this card; Done also runs the extra step.
+    const finish = async (runExtraStep: boolean) => {
+      if (finishing) return;
+      if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
+      setFinishing(true);
+      setCloseError(null);
+      try {
+        // Save right away instead of waiting for the autosave pause.
+        if (JSON.stringify(card) !== lastSavedCardRef.current && !(await performAutosave())) {
+          setCloseError("Couldn't save your changes. Check the fields above and your connection.");
+          return;
+        }
+        if (runExtraStep && focus.beforeClose && !(await focus.beforeClose(card))) return;
+        focus.onClose();
+      } catch (cause) {
+        setCloseError(cause instanceof Error ? cause.message : "Couldn't save your changes. Please try again.");
+      } finally {
+        setFinishing(false);
+      }
+    };
+    focus.closeRef.current = () => void finish(false);
+
+    return (
+      <div className="w-full min-w-0 space-y-4">
+        {focus.section === "photos" ? (
+          <ImagesSection
+            card={card}
+            onCardChange={handleCardChange}
+            theme={(card.theme as any) || {}}
+            onThemeChange={(theme) => setCard({ ...card, theme: theme as any })}
+          />
+        ) : focus.section === "basics" ? (
+          <BasicInformationSection
+            hideImages
+            card={card}
+            validationErrors={validationErrors}
+            onCardChange={handleCardChange}
+            onValidationErrorChange={setValidationErrors}
+          />
+        ) : (
+          buildSections().find((section) => section.id === FOCUS_SECTION_IDS[focus.section as Exclude<CardEditSection, "photos">])?.content
+        )}
+        {focus.extra}
+        <div className="sticky bottom-0 -mx-4 space-y-2 border-t border-primary/30 bg-background/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+          {closeError && (
+            <div role="alert" className="space-y-2 text-sm text-destructive">
+              <p>{closeError}</p>
+              <Button type="button" variant="outline" className="min-h-11 w-full" onClick={focus.onClose}>
+                Close without saving the rest
+              </Button>
+            </div>
+          )}
+          <p role="status" className="text-center text-xs text-muted-foreground">
+            {autosaveStatus === "saving" ? "Saving..." : autosaveStatus === "unsaved" ? "Changes save automatically" : autosaveStatus === "error" ? "Not saved yet" : "All changes saved"}
+          </p>
+          <Button type="button" className="min-h-12 w-full gap-2" disabled={finishing} onClick={() => void finish(true)}>
+            {finishing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}
+            {focus.doneLabel ?? "Done"}
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   // Autosave status indicator component
   const AutosaveIndicator = () => {

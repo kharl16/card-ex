@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { PauseCircle } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Check, PauseCircle } from "lucide-react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
@@ -20,6 +20,10 @@ import { setHomeScreenIdentity } from "@/lib/homeScreenIdentity";
 import AmbientThemeBackground from "@/components/ambient/AmbientThemeBackground";
 import { getCardAmbientTheme } from "@/lib/ambientThemes";
 import PublicCardBrandingPanel from "@/components/PublicCardBrandingPanel";
+import LiveCardSectionEditor from "@/components/card/LiveCardSectionEditor";
+import { useAuth } from "@/contexts/AuthContext";
+import { canEditCardBranding } from "@/lib/cardBranding";
+import type { CardEditSection } from "@/lib/cardEditSections";
 
 type CardData = Tables<"cards">;
 
@@ -36,7 +40,9 @@ export default function PublicCard({ customSlug = false }: PublicCardProps) {
   const [additionalContacts, setAdditionalContacts] = useState<AdditionalContact[]>([]);
   const [loading, setLoading] = useState(true);
   const [ownerReferralCode, setOwnerReferralCode] = useState<string | null>(null);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const { user, isSuperAdmin } = useAuth();
+  const [editing, setEditing] = useState(false);
+  const [editSection, setEditSection] = useState<CardEditSection | null>(null);
   const [bookingEnabled, setBookingEnabled] = useState(false);
   const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
   const [orgSlug, setOrgSlug] = useState<string | null>(null);
@@ -54,7 +60,8 @@ export default function PublicCard({ customSlug = false }: PublicCardProps) {
 
   // Apply custom theme colors to document
   useEffect(() => {
-    if (theme) {
+    // The editing window keeps the app's own colors so its fields stay readable.
+    if (theme && !editSection) {
       // IMPORTANT: shadcn/tailwind tokens expect HSL triplets (e.g. "222.2 47.4% 11.2%"),
       // not hex strings. If we set hex here, buttons (including Share) can become invisible.
       const setHslVar = (name: string, value?: string | null) => {
@@ -81,14 +88,12 @@ export default function PublicCard({ customSlug = false }: PublicCardProps) {
       document.documentElement.style.removeProperty("--accent");
       document.documentElement.style.fontFamily = "";
     };
-  }, [theme]);
+  }, [theme, editSection]);
 
   useEffect(() => {
+    setEditing(false);
+    setEditSection(null);
     loadCard();
-    // Check if user is logged in
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setCurrentUser(session?.user || null);
-    });
   }, [slug]);
 
   const loadCard = async () => {
@@ -217,6 +222,23 @@ export default function PublicCard({ customSlug = false }: PublicCardProps) {
     setLoading(false);
   };
 
+  // Re-reads the card after the owner edits it, without counting another view.
+  const cardId = card?.id;
+  const refreshCard = useCallback(async () => {
+    if (!cardId) return;
+    const { data, error } = await supabase.from("cards").select("*").eq("id", cardId).single();
+    if (error || !data) return;
+    setCard(data);
+    const links = data.social_links as unknown as SocialLink[] | null;
+    if (Array.isArray(links)) {
+      setSocialLinks(links.map((link, index) => ({ id: link.id || `link-${index}`, kind: link.kind, label: link.label, value: link.value, icon: link.icon || "" })));
+    }
+    const images = (data as any).product_images;
+    setProductImages(Array.isArray(images) ? images.map((img: any, index: number) => ({ id: `product-${index}`, image_url: img.image_url, alt_text: img.alt_text || null, description: img.description || null, sort_order: img.sort_order ?? index })) : []);
+    const contacts = await fetchAdditionalContacts(data.id);
+    if (contacts) setAdditionalContacts(contacts);
+  }, [cardId]);
+
   if (loading) {
     return <LoadingAnimation />;
   }
@@ -278,6 +300,21 @@ export default function PublicCard({ customSlug = false }: PublicCardProps) {
 
   const saveButtonColor = theme?.buttonColor || theme?.primary || "#22c55e";
   const ambientTheme = getCardAmbientTheme(theme);
+  const canEdit = canEditCardBranding(card.user_id, user?.id, isSuperAdmin);
+  const isEditing = editing && canEdit;
+
+  const closeSectionEditor = () => {
+    setEditSection(null);
+    void refreshCard();
+  };
+
+  // A renamed custom link moves the card to its new address once editing ends.
+  const finishEditing = () => {
+    setEditing(false);
+    if (customSlug && card.custom_slug !== customSlugParam) {
+      window.location.replace(card.custom_slug ? `/${card.custom_slug}` : `/c/${card.slug}`);
+    }
+  };
 
   return (
     <div
@@ -289,7 +326,22 @@ export default function PublicCard({ customSlug = false }: PublicCardProps) {
     >
       <AmbientThemeBackground theme={ambientTheme} />
       <div data-card-page className="relative z-10 mx-auto max-w-2xl overflow-x-hidden pt-[calc(2.75rem+env(safe-area-inset-top))]">
-        <PublicCardBrandingPanel card={card} onSaved={setCard} referralCode={ownerReferralCode} />
+        {isEditing ? (
+          <div className="fixed inset-x-0 top-0 z-40 mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-b-2xl border-b border-primary/50 bg-background/95 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] shadow-lg backdrop-blur-xl">
+            <p className="min-w-0 text-sm font-semibold leading-snug text-foreground">
+              {card.user_id === user?.id ? "Editing your card" : `Super admin editing ${card.full_name}`}
+              <span className="block text-xs font-normal text-muted-foreground">Tap a button to change that part</span>
+            </p>
+            <Button className="min-h-11 shrink-0 gap-2" onClick={finishEditing}>
+              <Check className="h-4 w-4" aria-hidden />
+              Done editing
+            </Button>
+          </div>
+        ) : (
+          <PublicCardBrandingPanel card={card} onSaved={setCard} referralCode={ownerReferralCode} onEditCard={() => setEditing(true)} />
+        )}
+        {/* Keeps the cover clear of the taller editing bar. */}
+        {isEditing && <div className="h-6" />}
         <CardView
           card={cardWithEffectiveTheme}
           socialLinks={socialLinks}
@@ -303,6 +355,7 @@ export default function PublicCard({ customSlug = false }: PublicCardProps) {
           referralCode={ownerReferralCode}
           onBookAppointment={bookingEnabled ? () => setBookingDialogOpen(true) : undefined}
           onCreateCard={handleCreateCard}
+          onEditSection={isEditing ? setEditSection : undefined}
         />
 
         {/* View Team button */}
@@ -325,8 +378,12 @@ export default function PublicCard({ customSlug = false }: PublicCardProps) {
         <div className="h-[calc(5rem+env(safe-area-inset-bottom))]" />
       </div>
 
+      {isEditing && editSection && (
+        <LiveCardSectionEditor card={card} section={editSection} onSaved={refreshCard} onClose={closeSectionEditor} />
+      )}
+
       {/* Floating Save Contact FAB – outside transformed container */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 pointer-events-none">
+      {!isEditing && <div className="fixed bottom-0 left-0 right-0 z-40 pointer-events-none">
         <div
           className="pointer-events-none mx-auto max-w-2xl px-6 pb-5 pt-3"
           style={{
@@ -356,14 +413,16 @@ export default function PublicCard({ customSlug = false }: PublicCardProps) {
             <span className="relative z-10 tracking-wider uppercase text-sm">Save Contact</span>
           </Button>
         </div>
-      </div>
+      </div>}
 
-      <AIChatWidget
-        cardId={card.id}
-        cardOwnerName={card.full_name}
-        chatbotName={(card as any).chatbot_name}
-        accentColor={theme?.primary || "#D4AF37"}
-      />
+      {!isEditing && (
+        <AIChatWidget
+          cardId={card.id}
+          cardOwnerName={card.full_name}
+          chatbotName={(card as any).chatbot_name}
+          accentColor={theme?.primary || "#D4AF37"}
+        />
+      )}
 
       {bookingEnabled && card && (
         <AppointmentBookingDialog

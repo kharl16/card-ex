@@ -89,7 +89,7 @@ export function useGlobalTestimonyImages(cardId: string | null | undefined) {
   useEffect(() => {
     if (!cardId) return;
     const channel = supabase
-      .channel(`card_global_testimony_overrides:${cardId}`)
+      .channel(`card_global_testimony_overrides:${cardId}:${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         {
