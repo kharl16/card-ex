@@ -1,5 +1,6 @@
 # Photo sharing
 
+- Match shared photo filename extensions to fetched MIME types, because optimized uploads can keep a differently formatted storage URL.
 - Photo shares use the existing ShareModal download and prepared-file paths only; omit photo URL actions and proxy checks so Lovable-hosted galleries cannot expose storage links through sharing. Keep hosted-video links unchanged.
 
 # Quick ambience saving
