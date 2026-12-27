@@ -52,6 +52,8 @@ interface SheetContentProps
     VariantProps<typeof sheetVariants> {
   /** Hide the built-in close button when the panel renders its own standard one. */
   hideClose?: boolean;
+  /** Optional overlay styling for panels that follow a drag gesture. */
+  overlayProps?: React.ComponentPropsWithoutRef<typeof SheetPrimitive.Overlay>;
 }
 
 /** Floating page controls (e.g. the draggable Share button) stay usable while a panel is open. */
@@ -59,9 +61,9 @@ const isFloatingControl = (target: EventTarget | null) =>
   !!(target as HTMLElement | null)?.closest?.("[data-floating-control]");
 
 const SheetContent = React.forwardRef<React.ElementRef<typeof SheetPrimitive.Content>, SheetContentProps>(
-  ({ side = "right", className, children, hideClose = false, onInteractOutside, onPointerDownOutside, ...props }, ref) => (
+  ({ side = "right", className, children, hideClose = false, overlayProps, onInteractOutside, onPointerDownOutside, ...props }, ref) => (
     <SheetPortal>
-      <SheetOverlay />
+      <SheetOverlay {...overlayProps} />
       <SheetPrimitive.Content
         ref={ref}
         className={cn(sheetVariants({ side }), "max-h-[100dvh] overflow-y-auto", className)}

@@ -117,3 +117,5 @@
 - [x] Remove the oversized featured personal layout; retain saved layouts in the normal list. Current names/highlights follow successful apply and restored card data, including unlinked applications; 72 focused tests and phone/laptop real-component checks passed with simulated account data. Real signed-in application remains unverified.
 - [x] Fix monitoring finding 8d9b305f: manager Apply resolves the selected layout by ID through existing row policies, including another owner's private layout for authorized admins; missing, denied and failed reads show errors. Twenty focused tests and five real-component browser scenarios pass; live signed-in application remains unverified.
 - [x] Replace Edit branding with Edit Card: edit every section directly on the Actual Card (Tools Vault editor kept as backup); tests and phone/laptop preview checks pass. Real signed-in saving and uploads not tested.
+
+- [x] Make Actual Card options follow the finger with interruptible settling and stable pressed-arrow contrast; 9 focused tests and four laptop/phone/reduced-motion browser scenarios pass with simulated accounts. Physical-device feel remains unverified.

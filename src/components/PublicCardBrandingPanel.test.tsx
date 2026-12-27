@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import PublicCardBrandingPanel from "./PublicCardBrandingPanel";
+import PublicCardBrandingPanel, { shouldOpenCardOptions } from "./PublicCardBrandingPanel";
 import type { Tables } from "@/integrations/supabase/types";
 
 const state = vi.hoisted(() => ({ user: { id: "owner" }, isSuperAdmin: false }));
@@ -34,11 +34,11 @@ it("lets the owner start editing right on the Actual Card", () => {
   expect(onEditCard).toHaveBeenCalledTimes(1);
 });
 
-it("tucks the actions away when the close handle is tapped", () => {
+it("tucks the actions away when the close handle is tapped", async () => {
   render(<MemoryRouter><PublicCardBrandingPanel card={card} onSaved={vi.fn()} onEditCard={vi.fn()} /></MemoryRouter>);
   openCardOptions();
   fireEvent.click(screen.getByRole("button", { name: "Swipe up to close card options" }));
-  expect(screen.queryByRole("button", { name: "Edit Card" })).toBeNull();
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Edit Card" })).toBeNull());
   expect(screen.getByRole("button", { name: /^Card options$/ })).toHaveAttribute("aria-expanded", "false");
 });
 
@@ -69,4 +69,15 @@ it("keeps super-admin editing available without exposing owner-only theme change
   expect(screen.getByRole("button", { name: "Edit Card" })).toBeVisible();
   expect(screen.getByRole("link", { name: "Layouts" })).toHaveAttribute("href", "/dashboard/layout-templates");
   expect(screen.queryByRole("button", { name: "Change theme" })).toBeNull();
+});
+
+it("settles a slow pull by the portion of the panel revealed", () => {
+  expect(shouldOpenCardOptions(-250, 400, 0)).toBe(false);
+  expect(shouldOpenCardOptions(-240, 400, 0)).toBe(true);
+});
+it("lets a quick downward swipe finish opening a short pull", () => {
+  expect(shouldOpenCardOptions(-300, 400, 0.6)).toBe(true);
+});
+it("lets a quick upward swipe close a mostly open panel", () => {
+  expect(shouldOpenCardOptions(-60, 400, -0.6)).toBe(false);
 });
