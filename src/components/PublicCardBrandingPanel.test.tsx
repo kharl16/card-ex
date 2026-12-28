@@ -42,6 +42,14 @@ it("tucks the actions away when the close handle is tapped", async () => {
   expect(screen.getByRole("button", { name: /^Card options$/ })).toHaveAttribute("aria-expanded", "false");
 });
 
+it("lets the open-state arrow tuck the panel away", async () => {
+  render(<MemoryRouter><PublicCardBrandingPanel card={card} onSaved={vi.fn()} onEditCard={vi.fn()} /></MemoryRouter>);
+  openCardOptions();
+  fireEvent.click(screen.getByRole("button", { name: "Close card options" }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Edit Card" })).toBeNull());
+  expect(screen.getByRole("button", { name: /^Card options$/ })).toHaveAttribute("aria-expanded", "false");
+});
+
 it("never shows private card controls to unrelated visitors", () => {
   state.user = { id: "visitor" };
   render(<MemoryRouter><PublicCardBrandingPanel card={card} onSaved={vi.fn()} onEditCard={vi.fn()} /></MemoryRouter>);

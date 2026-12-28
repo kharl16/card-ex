@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
-import { useMotionValue, useMotionValueEvent, useReducedMotion } from "framer-motion";
+import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { ChevronDown, Pencil, LayoutTemplate, Palette } from "lucide-react";
+import { ChevronDown, ChevronUp, Pencil, LayoutTemplate, Palette } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import AddToHomeScreenButton from "@/components/AddToHomeScreenButton";
 import FloatingTagexButton from "@/components/FloatingTagexButton";
 
 const clampOffset = (offset: number, height: number) => Math.max(-height, Math.min(0, offset));
+const arrowClassName = "pointer-events-auto h-11 w-14 touch-none select-none rounded-b-2xl rounded-t-none border-primary/80 bg-background p-0 text-foreground shadow-lg hover:bg-background hover:text-foreground active:bg-background active:text-foreground focus:bg-background focus:text-foreground [&_svg]:size-6";
 
 export function shouldOpenCardOptions(offset: number, height: number, velocity: number) {
   if (velocity > 0.45) return true;
@@ -62,23 +63,11 @@ export default function PublicCardBrandingPanel({ card, onSaved, referralCode, o
       if (!open) setOptionsOpen(false);
       return;
     }
-    const panel = panelRef.current;
-    if (panel) panel.style.transition = "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)";
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const frame = requestAnimationFrame(() => {
-      offset.set(open ? 0 : -height.current);
-      if (panel) panel.style.transform = `translateY(${open ? 0 : -height.current}px)`;
-      setOverlayOpacity(open ? 1 : 0);
-      timer = setTimeout(() => {
-        if (panel) panel.style.transition = "none";
-        if (!open) setOptionsOpen(false);
-      }, 260);
+    animation.current = animate(offset, open ? 0 : -height.current, {
+      duration: 0.26,
+      ease: [0.22, 1, 0.36, 1],
+      onComplete: () => { if (!open) setOptionsOpen(false); },
     });
-    animation.current = { stop: () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(timer);
-      if (panel) panel.style.transition = "none";
-    } };
   }, [offset, reducedMotion]);
 
   const mountPanel = useCallback((panel: HTMLDivElement | null) => {
@@ -105,12 +94,10 @@ export default function PublicCardBrandingPanel({ card, onSaved, referralCode, o
     panelObserver.current = observer;
   }, [offset, settle]);
 
-  const startDrag = (event: PointerEvent<HTMLElement>, opening: boolean) => {
+  const startDrag = (event: PointerEvent<HTMLElement>, opening: boolean, handle = false) => {
     if (!event.isPrimary || event.button !== 0) return;
-    if (!opening && (event.target as HTMLElement).closest("a, button, input, [role=button]")) return;
-    const displayed = panelRef.current ? new DOMMatrixReadOnly(getComputedStyle(panelRef.current).transform).m42 : offset.get();
+    if (!opening && !handle && (!(event.target as HTMLElement).closest("[data-card-options-drag]") || (event.target as HTMLElement).closest("a, button, input, [role=button]"))) return;
     animation.current?.stop();
-    if (!opening) offset.set(displayed);
     suppressClick.current = false;
     gesture.current = {
       pointerId: event.pointerId, x: event.clientX, y: event.clientY, delta: 0,
@@ -130,6 +117,7 @@ export default function PublicCardBrandingPanel({ card, onSaved, referralCode, o
       suppressClick.current = true;
       if (current.opening) setOptionsOpen(true);
     }
+    event.preventDefault();
     const elapsed = event.timeStamp - current.lastTime;
     if (elapsed > 0) current.velocity = (event.clientY - current.lastY) / elapsed;
     current.lastY = event.clientY;
@@ -141,6 +129,7 @@ export default function PublicCardBrandingPanel({ card, onSaved, referralCode, o
     const current = gesture.current;
     if (!current || current.pointerId !== event.pointerId) return;
     gesture.current = null;
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     if (!current.dragged) return;
     const velocity = event.timeStamp - current.lastTime <= 100 && Math.abs(current.delta) >= 12 ? current.velocity : 0;
     settle(cancelled ? !current.opening : shouldOpenCardOptions(offset.get(), height.current, velocity));
@@ -158,15 +147,16 @@ export default function PublicCardBrandingPanel({ card, onSaved, referralCode, o
         aria-haspopup="dialog"
         aria-controls="card-options-panel"
         data-floating-control
-        className="pointer-events-auto h-11 w-14 touch-none select-none rounded-b-2xl rounded-t-none border-primary/60 bg-background p-0 text-primary shadow-lg backdrop-blur-xl hover:bg-background hover:text-primary active:bg-background active:text-primary focus:bg-background focus:text-primary"
+        className={arrowClassName}
         onKeyDown={event => { if (event.key === "Escape" && optionsOpen) { event.preventDefault(); settle(false); } }}
         onPointerDown={event => startDrag(event, true)}
         onPointerMove={moveDrag}
         onPointerUp={event => endDrag(event)}
         onPointerCancel={event => endDrag(event, true)}
+        onLostPointerCapture={event => endDrag(event, true)}
         onClick={() => { if (!suppressClick.current) setOptionsOpen(true); suppressClick.current = false; }}
       >
-        <ChevronDown className="h-6 w-6" aria-hidden />
+        <ChevronDown className="h-6 w-6" strokeWidth={3} aria-hidden />
       </Button>
     </section>
     <Sheet open={optionsOpen} onOpenChange={open => open ? setOptionsOpen(true) : settle(false)}>
@@ -174,7 +164,7 @@ export default function PublicCardBrandingPanel({ card, onSaved, referralCode, o
         ref={mountPanel}
         style={{ transform: "translateY(-100%)", animation: "none", transition: "none", willChange: "transform" }}
         overlayProps={{
-          style: { opacity: overlayOpacity, animation: "none", transition: reducedMotion ? "none" : "opacity 260ms ease", transitionDuration: gesture.current ? "0ms" : undefined },
+          style: { opacity: overlayOpacity, animation: "none", transition: "none" },
           onPointerDown: event => { if (event.target === event.currentTarget) settle(false); },
         }}
         onKeyDownCapture={event => { if (event.key === "Escape") { event.preventDefault(); settle(false); } }}
@@ -188,8 +178,21 @@ export default function PublicCardBrandingPanel({ card, onSaved, referralCode, o
         onPointerMove={moveDrag}
         onPointerUp={event => endDrag(event)}
         onPointerCancel={event => endDrag(event, true)}
+        onLostPointerCapture={event => endDrag(event, true)}
       >
-        <SheetHeader className="touch-none pr-12 text-left">
+        <Button
+          variant="outline"
+          aria-label="Close card options"
+          aria-expanded="true"
+          className={`${arrowClassName} absolute left-1/2 top-0 -translate-x-1/2`}
+          onPointerDown={event => { event.stopPropagation(); startDrag(event, false, true); }}
+          onPointerMove={event => { event.stopPropagation(); moveDrag(event); }}
+          onPointerUp={event => { event.stopPropagation(); endDrag(event); }}
+          onPointerCancel={event => { event.stopPropagation(); endDrag(event, true); }}
+          onLostPointerCapture={event => { event.stopPropagation(); endDrag(event, true); }}
+          onClick={() => { if (!suppressClick.current) settle(false); suppressClick.current = false; }}
+        ><ChevronUp className="h-6 w-6" strokeWidth={3} aria-hidden /></Button>
+        <SheetHeader data-card-options-drag className="touch-none select-none pr-12 pt-6 text-left">
           <SheetTitle className="text-primary">{canEdit ? (card.user_id === user?.id ? "Your card" : "Super admin editing") : "Card options"}</SheetTitle>
           <SheetDescription>Choose an action. Swipe up or tap outside to tuck away.</SheetDescription>
         </SheetHeader>
@@ -206,10 +209,11 @@ export default function PublicCardBrandingPanel({ card, onSaved, referralCode, o
           variant="ghost"
           aria-label="Swipe up to close card options"
           className="mt-1 min-h-11 w-full touch-none select-none"
-          onPointerDown={event => { event.stopPropagation(); startDrag(event, true); if (gesture.current) { gesture.current.opening = false; gesture.current.base = offset.get(); } }}
+          onPointerDown={event => { event.stopPropagation(); startDrag(event, false, true); }}
           onPointerMove={event => { event.stopPropagation(); moveDrag(event); }}
           onPointerUp={event => { event.stopPropagation(); endDrag(event); }}
           onPointerCancel={event => { event.stopPropagation(); endDrag(event, true); }}
+          onLostPointerCapture={event => { event.stopPropagation(); endDrag(event, true); }}
           onClick={() => { if (!suppressClick.current) settle(false); suppressClick.current = false; }}
         ><span aria-hidden className="h-1 w-12 rounded-full bg-primary/60" /></Button>
       </SheetContent>

@@ -119,3 +119,5 @@
 - [x] Replace Edit branding with Edit Card: edit every section directly on the Actual Card (Tools Vault editor kept as backup); tests and phone/laptop preview checks pass. Real signed-in saving and uploads not tested.
 
 - [x] Make Actual Card options follow the finger with interruptible settling and stable pressed-arrow contrast; 9 focused tests and four laptop/phone/reduced-motion browser scenarios pass with simulated accounts. Physical-device feel remains unverified.
+
+- [x] Refine both card-options arrows for high contrast and replace separate settling effects with one interruptible motion; 10 focused tests and four native-touch browser scenarios pass, including reversals, reduced motion and keyboard focus. Physical-phone feel remains unverified.
