@@ -19,6 +19,7 @@ export default function AuthCallback() {
   useEffect(() => {
     let mounted = true;
     let cleanupSubscription: (() => void) | undefined;
+    let redirectTimer: ReturnType<typeof setTimeout> | undefined;
 
     const requestedDestination = () => {
       const nextParam = searchParams.get("next");
@@ -152,9 +153,13 @@ export default function AuthCallback() {
         if (!mounted) return;
         if (session) {
           setStatus("success");
-          void continueAfterAuthentication(session.user).then((destination) => {
-            if (mounted) navigate(destination, { replace: true });
-          });
+          clearTimeout(redirectTimer);
+          redirectTimer = setTimeout(() => {
+            if (!mounted) return;
+            void continueAfterAuthentication(session.user).then((destination) => {
+              if (mounted) navigate(destination, { replace: true });
+            });
+          }, 0);
         } else if (event === "SIGNED_OUT") {
           setStatus("error");
           navigate("/auth", { replace: true });
@@ -182,6 +187,7 @@ export default function AuthCallback() {
     return () => {
       mounted = false;
       clearTimeout(watchdog);
+      clearTimeout(redirectTimer);
       cleanupSubscription?.();
     };
   }, [navigate, searchParams]);

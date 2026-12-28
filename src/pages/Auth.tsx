@@ -39,9 +39,11 @@ export default function Auth() {
   const [fullName, setFullName] = useState("");
   const [resetEmail, setResetEmail] = useState("");
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
 
   useEffect(() => {
     let leaving = false;
+    let redirectTimer: ReturnType<typeof setTimeout> | undefined;
     // Signed in: open the member's card page unless a specific page was requested.
     const go = (session: Session | null) => {
       if (!session || leaving) return;
@@ -50,8 +52,14 @@ export default function Auth() {
     };
     supabase.auth.getSession().then(({ data: { session } }) => go(session));
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => go(session));
-    return () => subscription.unsubscribe();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      clearTimeout(redirectTimer);
+      redirectTimer = setTimeout(() => go(session), 0);
+    });
+    return () => {
+      subscription.unsubscribe();
+      clearTimeout(redirectTimer);
+    };
   }, [navigate, redirectTo]);
 
   const getErrorMessage = (error: any): string => {
@@ -125,9 +133,13 @@ export default function Auth() {
         return;
       }
 
-      await recordAuthEvent("signup", "email");
-      toast.success("Account created! Check your email to verify before signing in.");
-      setMode("signin");
+      void recordAuthEvent("signup", "email");
+      if (data.session) {
+        navigate(await resolveSignInDestination(data.session.user, redirectTo), { replace: true });
+      } else {
+        storeAuthNext(redirectTo);
+        setConfirmationEmail(email.trim());
+      }
     } catch (error: any) {
       toast.error(getErrorMessage(error));
     } finally {
@@ -141,10 +153,13 @@ export default function Auth() {
     e.preventDefault();
     setLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      await recordAuthEvent("login", "email");
+      void recordAuthEvent("login", "email");
       toast.success("Welcome back!");
+      if (data.session) {
+        navigate(await resolveSignInDestination(data.session.user, redirectTo), { replace: true });
+      }
     } catch (error: any) {
       toast.error(getErrorMessage(error));
     } finally {
@@ -224,6 +239,23 @@ export default function Auth() {
       </div>
     </div>
   );
+
+  if (confirmationEmail) {
+    return (
+      <Shell title="Check your email" description="Your account has been created">
+        <div className="space-y-4" role="status" aria-live="polite">
+          <p className="text-center text-sm text-muted-foreground">
+            We sent a confirmation link to <strong className="break-all text-foreground">{confirmationEmail}</strong>.
+            {" "}Open it to verify your email and continue setting up your card.
+          </p>
+          <p className="text-center text-sm text-muted-foreground">If you don't see it, check your spam or junk folder.</p>
+          <Button className="min-h-11 w-full" onClick={() => { setConfirmationEmail(null); setMode("signin"); }}>
+            Go to sign in
+          </Button>
+        </div>
+      </Shell>
+    );
+  }
 
   if (mode === "forgot") {
     return (

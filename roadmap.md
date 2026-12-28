@@ -123,3 +123,4 @@
 - [x] Refine both card-options arrows for high contrast and replace separate settling effects with one interruptible motion; 10 focused tests and four native-touch browser scenarios pass, including reversals, reduced motion and keyboard focus. Physical-phone feel remains unverified.
 
 - [x] Tune touch release momentum using recent deliberate motion and pause detection, adapt finish duration to remaining travel and flick speed, and resume header-interrupted openings. Focused tests and native-touch phone/laptop checks cover pauses, short flicks and reversals; physical-phone feel remains unverified.
+- [x] Make Create Account continue from the returned signed-in session or show a persistent email-confirmation screen; remove blocking event logging and defer auth-listener queries across signup, sign-in and email callback. Simulated phone/laptop checks cover both outcomes; real account creation and inbox delivery remain unverified.

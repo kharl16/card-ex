@@ -34,7 +34,8 @@ export default function Signup() {
   const [fullName, setFullName] = useState("");
   const [referralCode, setReferralCode] = useState<string | null>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const signupStarted = useRef(false);
+  const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
+  const pendingUserId = useRef<string | null>(null);
 
 
   useEffect(() => {
@@ -54,17 +55,25 @@ export default function Signup() {
 
   useEffect(() => {
     let leaving = false;
+    let redirectTimer: ReturnType<typeof setTimeout> | undefined;
     // Existing members must still be able to open referral signup from a card.
     // Only a sign-in initiated here may leave this page, never initial/refresh events.
     const go = (session: Session | null) => {
-      if (!session || leaving) return;
+      if (!session || session.user.id !== pendingUserId.current || leaving) return;
       leaving = true;
-      void resolveSignInDestination(session.user, redirectTo).then((to) => navigate(to, { replace: true }));
+      // Auth callbacks run under the SDK's session lock. Resolve the destination
+      // only after the callback returns, so its card query can acquire that lock.
+      redirectTimer = setTimeout(() => {
+        void resolveSignInDestination(session.user, redirectTo).then((to) => navigate(to, { replace: true }));
+      }, 0);
     };
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" && signupStarted.current) go(session);
+      if (event === "SIGNED_IN") go(session);
     });
-    return () => subscription.unsubscribe();
+    return () => {
+      subscription.unsubscribe();
+      clearTimeout(redirectTimer);
+    };
   }, [navigate, redirectTo]);
 
   const getErrorMessage = (error: any): string => {
@@ -100,7 +109,6 @@ export default function Signup() {
     try {
       await verifySignupAllowed(email, token);
 
-      signupStarted.current = true;
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -132,12 +140,19 @@ export default function Signup() {
         }
       }
       
-      await recordAuthEvent("signup", "email");
-      toast.success("Account created! Check your email to verify.");
+      // Analytics must never delay the next screen (even if the request hangs).
+      void recordAuthEvent("signup", "email");
+      if (data.session) {
+        const to = await resolveSignInDestination(data.session.user, redirectTo);
+        navigate(to, { replace: true });
+      } else {
+        pendingUserId.current = data.user?.id ?? null;
+        storeAuthNext(redirectTo);
+        setConfirmationEmail(email.trim());
+      }
     } catch (error: any) {
       toast.error(getErrorMessage(error));
     } finally {
-      signupStarted.current = false;
       setLoading(false);
       setCaptchaToken(null);
       resetTurnstile();
@@ -192,10 +207,25 @@ export default function Signup() {
           <div className="mx-auto mb-2 flex h-16 w-16 items-center justify-center rounded-2xl overflow-hidden bg-transparent animate-fade-in">
             <img src={CardExLogo} alt="Card-Ex Logo" className="h-full w-full object-contain animate-scale-in" />
           </div>
-          <CardTitle className="text-2xl font-bold">Create Your Card-Ex</CardTitle>
-          <CardDescription>Start your digital business card journey</CardDescription>
+          <CardTitle className="text-2xl font-bold">
+            {confirmationEmail ? "Check your email" : "Create Your Card-Ex"}
+          </CardTitle>
+          <CardDescription>{confirmationEmail ? "Your account has been created" : "Start your digital business card journey"}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {confirmationEmail ? (
+            <div className="space-y-4" role="status" aria-live="polite">
+              <p className="text-center text-sm text-muted-foreground">
+                We sent a confirmation link to <strong className="break-all text-foreground">{confirmationEmail}</strong>.
+                {" "}Open it to verify your email and continue setting up your card.
+              </p>
+              <p className="text-center text-sm text-muted-foreground">If you don't see it, check your spam or junk folder.</p>
+              <Button className="min-h-11 w-full" onClick={() => navigate("/auth")}>
+                Go to sign in
+              </Button>
+            </div>
+          ) : (
+          <>
           <GooglePreviewGuidance guidance={googleGuidance} fallbackUrl={googleFallbackUrl} />
           {referralCode && (
             <div className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm">
@@ -287,6 +317,8 @@ export default function Signup() {
               Sign in
             </Button>
           </p>
+          </>
+          )}
         </CardContent>
       </Card>
     </div>
