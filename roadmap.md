@@ -121,3 +121,5 @@
 - [x] Make Actual Card options follow the finger with interruptible settling and stable pressed-arrow contrast; 9 focused tests and four laptop/phone/reduced-motion browser scenarios pass with simulated accounts. Physical-device feel remains unverified.
 
 - [x] Refine both card-options arrows for high contrast and replace separate settling effects with one interruptible motion; 10 focused tests and four native-touch browser scenarios pass, including reversals, reduced motion and keyboard focus. Physical-phone feel remains unverified.
+
+- [x] Tune touch release momentum using recent deliberate motion and pause detection, adapt finish duration to remaining travel and flick speed, and resume header-interrupted openings. Focused tests and native-touch phone/laptop checks cover pauses, short flicks and reversals; physical-phone feel remains unverified.

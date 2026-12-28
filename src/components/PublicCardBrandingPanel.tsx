@@ -24,6 +24,39 @@ export function shouldOpenCardOptions(offset: number, height: number, velocity: 
   return height + offset >= height * 0.4;
 }
 
+type SwipeSample = { y: number; time: number };
+
+/** Use recent, deliberate motion rather than a single noisy touch event. */
+export function cardOptionsReleaseVelocity(samples: SwipeSample[], releasedAt: number) {
+  const last = samples[samples.length - 1];
+  if (!last || releasedAt - last.time > 100) return 0;
+  let start = last;
+  let direction = 0;
+  for (let i = samples.length - 2; i >= 0; i--) {
+    const sample = samples[i];
+    if (last.time - sample.time > 100) break;
+    const movement = samples[i + 1].y - sample.y;
+    if (Math.abs(movement) >= 0.5) {
+      if (direction && Math.sign(movement) !== direction) break;
+      direction = Math.sign(movement);
+    }
+    start = sample;
+  }
+  const elapsed = last.time - start.time;
+  const travel = last.y - start.y;
+  if (elapsed < 16 || Math.abs(travel) < 12) return 0;
+  return Math.max(-2.5, Math.min(2.5, travel / elapsed));
+}
+
+/** Near-complete pulls finish sooner; deliberate flicks carry into the finish. */
+export function cardOptionsSettleDuration(distance: number, height: number, velocity: number) {
+  const fraction = Math.min(1, Math.abs(distance) / Math.max(1, height));
+  const duration = Math.abs(velocity) >= 0.45
+    ? Math.abs(distance) / Math.abs(velocity) / 1000
+    : 0.14 + 0.14 * Math.sqrt(fraction);
+  return Math.max(0.12, Math.min(0.3, duration));
+}
+
 interface Props {
   card: Tables<"cards">;
   onSaved: (card: Tables<"cards">) => void;
@@ -47,8 +80,8 @@ export default function PublicCardBrandingPanel({ card, onSaved, referralCode, o
   const suppressClick = useRef(false);
   const animation = useRef<{ stop: () => void } | null>(null);
   const gesture = useRef<{
-    pointerId: number; x: number; y: number; delta: number; lastY: number;
-    lastTime: number; velocity: number; opening: boolean; dragged: boolean; base: number;
+    pointerId: number; x: number; y: number; delta: number; samples: SwipeSample[];
+    opening: boolean; dragged: boolean; base: number;
   } | null>(null);
   useMotionValueEvent(offset, "change", value => {
     if (panelRef.current) panelRef.current.style.transform = `translateY(${value}px)`;
@@ -56,15 +89,18 @@ export default function PublicCardBrandingPanel({ card, onSaved, referralCode, o
   });
   useEffect(() => () => { animation.current?.stop(); panelObserver.current?.disconnect(); }, []);
 
-  const settle = useCallback((open: boolean) => {
+  const settle = useCallback((open: boolean, velocity = 0) => {
     animation.current?.stop();
     if (reducedMotion) {
       offset.set(open ? 0 : -height.current);
       if (!open) setOptionsOpen(false);
       return;
     }
-    animation.current = animate(offset, open ? 0 : -height.current, {
-      duration: 0.26,
+    const target = open ? 0 : -height.current;
+    const distance = target - offset.get();
+    const towardTarget = Math.sign(distance) === Math.sign(velocity) ? velocity : 0;
+    animation.current = animate(offset, target, {
+      duration: cardOptionsSettleDuration(distance, height.current, towardTarget),
       ease: [0.22, 1, 0.36, 1],
       onComplete: () => { if (!open) setOptionsOpen(false); },
     });
@@ -101,7 +137,7 @@ export default function PublicCardBrandingPanel({ card, onSaved, referralCode, o
     suppressClick.current = false;
     gesture.current = {
       pointerId: event.pointerId, x: event.clientX, y: event.clientY, delta: 0,
-      lastY: event.clientY, lastTime: event.timeStamp, velocity: 0,
+      samples: [{ y: event.clientY, time: event.timeStamp }],
       opening, dragged: false, base: opening ? -height.current : offset.get(),
     };
     event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -118,10 +154,8 @@ export default function PublicCardBrandingPanel({ card, onSaved, referralCode, o
       if (current.opening) setOptionsOpen(true);
     }
     event.preventDefault();
-    const elapsed = event.timeStamp - current.lastTime;
-    if (elapsed > 0) current.velocity = (event.clientY - current.lastY) / elapsed;
-    current.lastY = event.clientY;
-    current.lastTime = event.timeStamp;
+    current.samples.push({ y: event.clientY, time: event.timeStamp });
+    current.samples = current.samples.filter(sample => event.timeStamp - sample.time <= 120).slice(-20);
     current.delta = delta;
     offset.set(clampOffset(current.base + delta, height.current));
   };
@@ -130,9 +164,13 @@ export default function PublicCardBrandingPanel({ card, onSaved, referralCode, o
     if (!current || current.pointerId !== event.pointerId) return;
     gesture.current = null;
     if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-    if (!current.dragged) return;
-    const velocity = event.timeStamp - current.lastTime <= 100 && Math.abs(current.delta) >= 12 ? current.velocity : 0;
-    settle(cancelled ? !current.opening : shouldOpenCardOptions(offset.get(), height.current, velocity));
+    if (!current.dragged) {
+      // A touch on the header must not strand an interrupted opening animation.
+      if (!current.opening) settle(true);
+      return;
+    }
+    const velocity = cancelled ? 0 : cardOptionsReleaseVelocity(current.samples, event.timeStamp);
+    settle(cancelled ? !current.opening : shouldOpenCardOptions(offset.get(), height.current, velocity), velocity);
   };
   const [layoutsOpen, setLayoutsOpen] = useState(false);
   const canEdit = canEditCardBranding(card.user_id, user?.id, isSuperAdmin);

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import PublicCardBrandingPanel, { shouldOpenCardOptions } from "./PublicCardBrandingPanel";
+import PublicCardBrandingPanel, { cardOptionsReleaseVelocity, cardOptionsSettleDuration, shouldOpenCardOptions } from "./PublicCardBrandingPanel";
 import type { Tables } from "@/integrations/supabase/types";
 
 const state = vi.hoisted(() => ({ user: { id: "owner" }, isSuperAdmin: false }));
@@ -88,4 +88,48 @@ it("lets a quick downward swipe finish opening a short pull", () => {
 });
 it("lets a quick upward swipe close a mostly open panel", () => {
   expect(shouldOpenCardOptions(-60, 400, -0.6)).toBe(false);
+});
+
+it("averages a deliberate flick instead of amplifying the final event", () => {
+  const velocity = cardOptionsReleaseVelocity([{ y: 0, time: 0 }, { y: 30, time: 40 }, { y: 60, time: 80 }, { y: 61, time: 81 }], 85);
+  expect(velocity).toBeCloseTo(61 / 81);
+  expect(shouldOpenCardOptions(-300, 400, velocity)).toBe(true);
+});
+
+it("ignores stale momentum after a finger pauses before release", () => {
+  const velocity = cardOptionsReleaseVelocity([{ y: 0, time: 0 }, { y: 60, time: 50 }], 180);
+  expect(velocity).toBe(0);
+  expect(shouldOpenCardOptions(-300, 400, velocity)).toBe(false);
+});
+
+it("uses the final deliberate direction after reversing a swipe", () => {
+  const velocity = cardOptionsReleaseVelocity([{ y: 0, time: 0 }, { y: 100, time: 40 }, { y: 80, time: 70 }, { y: 50, time: 100 }], 110);
+  expect(velocity).toBeCloseTo(-50 / 60);
+  expect(shouldOpenCardOptions(-60, 400, velocity)).toBe(false);
+});
+
+it("ignores tiny release tremors rather than treating them as a flick", () => {
+  expect(cardOptionsReleaseVelocity([{ y: 0, time: 0 }, { y: 2, time: 30 }, { y: 5, time: 60 }], 65)).toBe(0);
+});
+
+it("does not turn an isolated sub-frame event into momentum", () => {
+  expect(cardOptionsReleaseVelocity([{ y: 0, time: 0 }, { y: 30, time: 2 }], 3)).toBe(0);
+});
+
+it("handles the same swipe consistently at different touch-event rates", () => {
+  const sparse = [{ y: 0, time: 0 }, { y: 40, time: 40 }, { y: 80, time: 80 }];
+  const dense = Array.from({ length: 11 }, (_, i) => ({ y: i * 8, time: i * 8 }));
+  expect(cardOptionsReleaseVelocity(sparse, 90)).toBe(1);
+  expect(cardOptionsReleaseVelocity(dense, 90)).toBe(1);
+});
+
+it("finishes a nearly completed pull sooner than a full panel movement", () => {
+  expect(cardOptionsSettleDuration(20, 400, 0)).toBeLessThan(cardOptionsSettleDuration(400, 400, 0));
+  expect(cardOptionsSettleDuration(400, 400, 0)).toBeCloseTo(0.28);
+});
+
+it("carries a fast release into a shorter bounded finish", () => {
+  expect(cardOptionsSettleDuration(160, 400, 1)).toBeCloseTo(0.16);
+  expect(cardOptionsSettleDuration(5, 400, 2)).toBe(0.12);
+  expect(cardOptionsSettleDuration(400, 400, 0.5)).toBe(0.3);
 });
