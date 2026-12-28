@@ -420,20 +420,7 @@ export default function CarouselImageUploader({
 
   const handleDelete = useCallback(
     async (index: number) => {
-      const imageToDelete = images[index];
-
-      // Try to delete from storage
-      try {
-        const urlParts = imageToDelete.url.split("/");
-        const bucketIndex = urlParts.findIndex((part) => part === "cardex-products");
-        if (bucketIndex !== -1) {
-          const filePath = urlParts.slice(bucketIndex + 1).join("/");
-          await supabase.storage.from("cardex-products").remove([filePath]);
-        }
-      } catch (error) {
-        console.error("Error deleting from storage:", error);
-      }
-
+      // Keep the stored file: copies, layouts and identical uploads on other cards use the same file.
       const updated = images.filter((_, i) => i !== index).map((img, i) => ({
         ...img,
         order: i,

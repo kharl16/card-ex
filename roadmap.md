@@ -124,3 +124,7 @@
 
 - [x] Tune touch release momentum using recent deliberate motion and pause detection, adapt finish duration to remaining travel and flick speed, and resume header-interrupted openings. Focused tests and native-touch phone/laptop checks cover pauses, short flicks and reversals; physical-phone feel remains unverified.
 - [x] Make Create Account continue from the returned signed-in session or show a persistent email-confirmation screen; remove blocking event logging and defer auth-listener queries across signup, sign-in and email callback. Simulated phone/laptop checks cover both outcomes; real account creation and inbox delivery remain unverified.
+
+- [x] A card holder's change now stays on one card: layout apply targets a chosen card, multi-card choices (apply, branding, linked-layout push, bulk cover) are kharl16@gmail.com only, photo removal keeps the shared file, and the Mindset save asks which card. Verified by tests and a rolled-back database rehearsal.
+- [ ] Appointment hours and Tools Orb customization are account-wide (shared by all of one owner's cards); waiting on the user to say whether they should become per card.
+- [ ] Restore carl-tamayao and the other three cards changed on Dec 28 with "Undo last layout change"; waiting on the user.

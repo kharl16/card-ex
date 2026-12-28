@@ -4398,7 +4398,11 @@ export type Database = {
       apply_owned_card_layout:
         | { Args: { p_template_id: string }; Returns: number }
         | {
-            Args: { p_keep_cover: boolean; p_template_id: string }
+            Args: {
+              p_card_id?: string
+              p_keep_cover: boolean
+              p_template_id: string
+            }
             Returns: number
           }
       assemble_display_name: {

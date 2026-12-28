@@ -27,6 +27,7 @@ import { LayoutCoverChoice } from "./LayoutCoverChoice";
 import { Button } from "@/components/ui/button";
 import { LayoutUndo } from "./LayoutUndo";
 import { backupCardLayouts, fillMissingLogo } from "@/lib/layoutBackup";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface ChangeTemplateDialogProps {
   card: Tables<"cards">;
@@ -59,7 +60,10 @@ export function ChangeTemplateDialog({
   const [pending, setPending] = useState<CardTemplate | null>(null);
   const [applying, setApplying] = useState(false);
   const [stayLinked, setStayLinked] = useState(true);
-  const [allMyCards, setAllMyCards] = useState(false);
+  const [allChosen, setAllMyCards] = useState(false);
+  // Only the admin account may change more than the card in front of them.
+  const { user, isPermanentSuperAdmin } = useAuth();
+  const allMyCards = isPermanentSuperAdmin && allChosen;
   const [keepCover, setKeepCover] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -150,7 +154,7 @@ export function ChangeTemplateDialog({
           <div className="py-4">
             <TemplateGallery
               currentLayout={currentLayout}
-              onSelectTemplate={(t) => { setPending(t); setKeepCover(true); setError(null); }}
+              onSelectTemplate={(t) => { setPending(t); setKeepCover(true); setAllMyCards(false); setError(null); }}
               onBuildFromScratch={() => {
                 toast.info("To start from scratch, edit fields directly here in the editor.");
               }}
@@ -175,10 +179,10 @@ export function ChangeTemplateDialog({
               <Checkbox disabled={applying} checked={stayLinked} onCheckedChange={(v) => setStayLinked(v === true)} />
               <span className="text-sm"><b>Stay linked</b> — update automatically when this template changes</span>
             </label>
-            <label className="flex min-h-[44px] items-center gap-3 rounded-xl border border-primary/25 p-3">
+            {isPermanentSuperAdmin && <label className="flex min-h-[44px] items-center gap-3 rounded-xl border border-primary/25 p-3">
               <Checkbox disabled={applying} checked={allMyCards} onCheckedChange={(v) => setAllMyCards(v === true)} />
-              <span className="text-sm"><b>Apply to all my cards</b>, not just this one</span>
-            </label>
+              <span className="text-sm"><b>{card.user_id === user?.id ? "Apply to all my cards" : "Apply to all of this owner's cards"}</b>, not just this one</span>
+            </label>}
           </div>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <AlertDialogFooter>

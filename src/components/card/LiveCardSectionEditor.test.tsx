@@ -5,7 +5,7 @@ import type { CardEditorFocus } from "@/pages/CardEditor";
 
 const state = vi.hoisted(() => ({ save: vi.fn(), isSuperAdmin: false }));
 const saved = { id: "card-1", user_id: "owner", title: "Director", company: "Tagex", bio: "My story" };
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "owner" }, isSuperAdmin: state.isSuperAdmin }) }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "owner" }, isPermanentSuperAdmin: state.isSuperAdmin }) }));
 vi.mock("@/components/auth/RequireAuth", () => ({ default: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@/lib/cardBranding", async original => ({ ...await original<typeof import("@/lib/cardBranding")>(), saveCardBranding: state.save }));
 // Stands in for the editor: Done runs the extra step, as CardEditor does after saving.
@@ -25,19 +25,20 @@ const open = (onClose = vi.fn()) => {
 afterEach(cleanup);
 beforeEach(() => { vi.clearAllMocks(); state.isSuperAdmin = false; state.save.mockResolvedValue(saved); });
 
-it("changes only this card unless the owner picks more cards", async () => {
+it("changes only this card for a member", async () => {
   const onClose = open();
-  expect(screen.queryByRole("radio", { name: "Apply to every member's card" })).toBeNull();
+  expect(screen.queryByRole("radio")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Done" }));
   await waitFor(() => expect(onClose).toHaveBeenCalled());
   expect(state.save).not.toHaveBeenCalled();
 });
 
-it("copies title, company and bio to all of the owner's cards when chosen", async () => {
+it("lets the admin account copy title, company and bio to all of its cards", async () => {
+  state.isSuperAdmin = true;
   open();
   fireEvent.click(screen.getByRole("radio", { name: "Apply to all my cards" }));
   fireEvent.click(screen.getByRole("button", { name: "Save to all my cards" }));
-  await waitFor(() => expect(state.save).toHaveBeenCalledWith("card-1", "owner", "owner", { title: "Director", subtitle: "Tagex", description: "My story" }, "owned", false));
+  await waitFor(() => expect(state.save).toHaveBeenCalledWith("card-1", "owner", "owner", { title: "Director", subtitle: "Tagex", description: "My story" }, "owned", true));
 });
 
 it("asks a super admin to confirm before changing every member's card", async () => {

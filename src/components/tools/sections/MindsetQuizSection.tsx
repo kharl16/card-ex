@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ChevronLeft, RotateCcw, Save, Brain, Sparkles } from "lucide-react";
 import { useToolPreferences } from "@/hooks/useToolPreferences";
+import SaveToCardPicker from "./SaveToCardPicker";
 
 type Screen = "welcome" | "quiz" | "results";
 type Language = "english" | "tagalog";
@@ -24,6 +25,7 @@ export default function MindsetQuizSection({ cardId }: Props) {
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState<number[]>(Array(mindsetQuestions.length).fill(0));
   const [saving, setSaving] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   // If user has a saved result and hasn't started a new quiz, jump to results
   useEffect(() => {
@@ -124,16 +126,18 @@ export default function MindsetQuizSection({ cardId }: Props) {
     setScreen("welcome");
   };
 
-  const handleSave = useCallback(async () => {
+  const handleSave = useCallback(async (chosenCardId?: string) => {
     if (!user) {
       toast.error("Please sign in to save your results.");
       return;
     }
     setSaving(true);
     try {
-      let targetCardId = cardId;
+      let targetCardId = chosenCardId ?? cardId;
       if (!targetCardId) {
-        const { data: cards } = await supabase.from("cards").select("id").eq("user_id", user.id).limit(1);
+        // With several cards, the owner picks one; never write to a card they did not choose.
+        const { data: cards } = await supabase.from("cards").select("id").eq("user_id", user.id);
+        if ((cards?.length ?? 0) > 1) { setPickerOpen(true); return; }
         targetCardId = cards?.[0]?.id;
       }
       if (!targetCardId) {
@@ -146,6 +150,7 @@ export default function MindsetQuizSection({ cardId }: Props) {
         .update({ mindset_result: data as any })
         .eq("id", targetCardId);
       if (error) throw error;
+      setPickerOpen(false);
       // Mirror to user prefs so it survives across cards/devices
       updateMindset({ lastResult: data });
       toast.success(language === "english" ? "Mindset score saved to your card!" : "Nai-save ang Mindset Score sa iyong card!");
@@ -263,7 +268,7 @@ export default function MindsetQuizSection({ cardId }: Props) {
       </Card>
 
       <div className="flex gap-2">
-        <Button onClick={handleSave} disabled={saving} className="flex-1 gap-1">
+        <Button onClick={() => handleSave()} disabled={saving} className="flex-1 gap-1">
           <Save className="h-4 w-4" />
           {language === "english" ? "Save to Card" : "I-save sa Card"}
         </Button>
@@ -288,6 +293,14 @@ export default function MindsetQuizSection({ cardId }: Props) {
         <RotateCcw className="h-3 w-3" />
         {language === "english" ? "Reset saved result" : "I-reset ang saved na resulta"}
       </Button>
+      <SaveToCardPicker
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        onConfirm={handleSave}
+        saving={saving}
+        title={language === "english" ? "Save Mindset score to which card?" : "Saang card i-save ang Mindset Score?"}
+        description={language === "english" ? "Only the card you choose is changed." : "Ang card na pipiliin mo lang ang mababago."}
+      />
     </div>
   );
 }

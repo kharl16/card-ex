@@ -10,6 +10,7 @@ import { useTemplates, type CardTemplate } from "@/hooks/useTemplates";
 import type { Tables } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import PageBackButton from "@/components/PageBackButton";
@@ -37,7 +38,19 @@ export default function GlobalLayoutTemplates() {
   const [pending, setPending] = useState<{ template: CardTemplate; action: "apply" | "update" } | null>(null);
   const [busy, setBusy] = useState(false);
   const [keepCover, setKeepCover] = useState(true);
+  const [targetId, setTargetId] = useState("");
+  const [allCards, setAllCards] = useState(false);
   const source = cards.find(card => card.id === sourceId);
+  // A layout changes one card. Only the admin account may choose every card, and must tick it each time.
+  const isAdminAccount = user?.email?.toLowerCase() === PERMANENT_SUPER_ADMIN_EMAIL;
+  const target = cards.find(card => card.id === (targetId || sourceId));
+  const applyAll = isAdminAccount && allCards;
+  const openApply = useCallback((template: CardTemplate) => {
+    setKeepCover(true);
+    setTargetId("");
+    setAllCards(false);
+    setPending({ template, action: "apply" });
+  }, []);
 
   const loadCards = useCallback(async () => {
     if (!user) { setCardsLoading(false); return; }
@@ -59,8 +72,9 @@ export default function GlobalLayoutTemplates() {
     setError(null);
     try {
       if (pending.action === "apply") {
-        const count = await applyLayoutToOwnedCards(pending.template, user.id, keepCover);
-        toast.success(`Layout applied and linked to ${count} of your cards.`);
+        if (!applyAll && !target) throw new Error("Choose the card to change.");
+        const count = await applyLayoutToOwnedCards(pending.template, user.id, keepCover, applyAll ? null : target!.id);
+        toast.success(applyAll ? `Layout applied and linked to all ${count} of your cards.` : `Layout applied to ${target!.full_name}. Your other cards were not changed.`);
       } else {
         if (!source) throw new Error("Choose a source card.");
         await updateOwnedLayout(pending.template, source, user.id);
@@ -84,8 +98,7 @@ export default function GlobalLayoutTemplates() {
     if (!applyId || loading || cardsLoading) return;
     if (selectedLayout.isSuccess) {
       setError(null);
-      setKeepCover(true);
-      setPending({ template: selectedLayout.data, action: "apply" });
+      openApply(selectedLayout.data);
     } else if (selectedLayout.isError) {
       setError(selectedLayout.error.message);
     } else return;
@@ -94,7 +107,7 @@ export default function GlobalLayoutTemplates() {
       next.delete("apply");
       return next;
     }, { replace: true });
-  }, [applyId, loading, cardsLoading, selectedLayout.isSuccess, selectedLayout.isError, selectedLayout.data, selectedLayout.error, setSearchParams]);
+  }, [applyId, loading, cardsLoading, selectedLayout.isSuccess, selectedLayout.isError, selectedLayout.data, selectedLayout.error, setSearchParams, openApply]);
 
   const own = templates.filter(template => template.owner_id === user?.id);
   const shared = templates.filter(template => template.owner_id !== user?.id);
@@ -109,7 +122,7 @@ export default function GlobalLayoutTemplates() {
           <div className="flex flex-wrap items-center gap-3 text-sm"><span className="capitalize text-muted-foreground">{template.visibility}</span><span className="flex items-center gap-1.5 text-primary"><Link2 className="h-4 w-4" />{linked} of your cards linked</span></div>
           <div className="flex w-full flex-nowrap gap-1">
             <Button variant="outline" className="min-h-11 min-w-11 flex-1 gap-1 px-1 text-xs sm:text-sm" onClick={() => setPreview(template)}><Eye className="h-4 w-4" />View</Button>
-            <Button className="min-h-11 min-w-11 flex-1 gap-1 px-1 text-xs sm:text-sm" disabled={!cards.length || cardsLoading} onClick={() => { setKeepCover(true); setPending({ template, action: "apply" }); }}><Link2 className="h-4 w-4" />Apply</Button>
+            <Button className="min-h-11 min-w-11 flex-1 gap-1 px-1 text-xs sm:text-sm" disabled={!cards.length || cardsLoading} onClick={() => openApply(template)}><Link2 className="h-4 w-4" />Apply</Button>
             {canManageLayouts && <><Button variant="outline" className="min-h-11 min-w-11 flex-1 gap-1 px-1 text-xs sm:text-sm" onClick={() => setEditing(template)}><Pencil className="h-4 w-4" />Edit</Button><Button variant="ghost" className="min-h-11 min-w-11 flex-1 gap-1 px-1 text-xs sm:text-sm text-destructive" onClick={() => setDeleting(template)}><Trash2 className="h-4 w-4" />Delete</Button></>}
           </div>
         </div>
@@ -147,7 +160,22 @@ export default function GlobalLayoutTemplates() {
       <AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel><Button variant="destructive" disabled={busy} onClick={async () => { if (!deleting || !canManageLayouts || busy) return; setBusy(true); try { if (await deleteTemplate(deleting.id)) { setDeleting(null); await loadTemplates(); } } finally { setBusy(false); } }}>Delete Template</Button></AlertDialogFooter></AlertDialogContent>
     </AlertDialog>
     <MyTemplatesManager open={manageOpen} onOpenChange={value => { setManageOpen(value); if (!value) void loadTemplates(); }} />
-    <TemplatePreviewDialog template={preview} open={!!preview} onOpenChange={value => { if (!value) setPreview(null); }} selectLabel="Apply" onSelect={template => { setPreview(null); setKeepCover(true); setPending({ template, action: "apply" }); }} />
-    <AlertDialog open={!!pending} onOpenChange={value => { if (!value && !busy) { setPending(null); setError(null); } }}><AlertDialogContent className="max-h-[90dvh] overflow-y-auto"><AlertDialogHeader><AlertDialogTitle>{pending?.action === "apply" ? `Apply “${pending.template.name}” to all ${cards.length} cards?` : `Update “${pending?.template.name}”?`}</AlertDialogTitle><AlertDialogDescription>{pending?.action === "apply" ? "Your cards will stay linked and follow future layout changes. Their design, theme and showcase content will be replaced; names, title, subtitle, description, contacts and payment details stay unchanged." : `Use the saved design of ${source?.full_name ?? "your source card"}. All cards linked to this template will receive its updated theme and showcase content. Personal branding and contacts stay unchanged.`}</AlertDialogDescription></AlertDialogHeader>{pending?.action === "apply" && <LayoutCoverChoice keepCover={keepCover} onChange={setKeepCover} layoutCover={pending.template.layout_data.cover_url} allCards disabled={busy} />}{error && <p role="alert" className="text-sm text-destructive">{error}</p>}<AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel><Button onClick={confirm} disabled={busy} className="min-h-11 gap-2">{busy && <Loader2 className="h-4 w-4 animate-spin" />}{pending?.action === "apply" ? "Apply and link all my cards" : "Update linked layout"}</Button></AlertDialogFooter></AlertDialogContent></AlertDialog>
+    <TemplatePreviewDialog template={preview} open={!!preview} onOpenChange={value => { if (!value) setPreview(null); }} selectLabel="Apply" onSelect={template => { setPreview(null); openApply(template); }} />
+    <AlertDialog open={!!pending} onOpenChange={value => { if (!value && !busy) { setPending(null); setError(null); } }}><AlertDialogContent className="max-h-[90dvh] overflow-y-auto">
+      <AlertDialogHeader>
+        <AlertDialogTitle>{pending?.action === "apply" ? (applyAll ? `Apply “${pending.template.name}” to all ${cards.length} cards?` : `Apply “${pending.template.name}” to one card?`) : `Update “${pending?.template.name}”?`}</AlertDialogTitle>
+        <AlertDialogDescription>{pending?.action === "apply" ? `${applyAll ? "All your cards" : "Only the card chosen below"} will change and follow future layout updates. ${applyAll ? "" : "Your other cards stay as they are. "}Design, theme and showcase content are replaced; names, title, subtitle, description, contacts and payment details stay unchanged.` : `Use the saved design of ${source?.full_name ?? "your source card"}. Personal branding and contacts stay unchanged.`}</AlertDialogDescription>
+      </AlertDialogHeader>
+      {pending?.action === "apply" && <>
+        {!applyAll && <div className="space-y-2">
+          <Label htmlFor="layout-target">Card to change</Label>
+          <Select value={target?.id ?? ""} onValueChange={setTargetId} disabled={busy}><SelectTrigger id="layout-target" className="min-h-12"><SelectValue placeholder="Choose your card" /></SelectTrigger><SelectContent>{cards.map(card => <SelectItem key={card.id} value={card.id}>{card.full_name} · {card.custom_slug || card.slug}</SelectItem>)}</SelectContent></Select>
+        </div>}
+        {isAdminAccount && cards.length > 1 && <label className="flex min-h-11 items-center gap-3 rounded-xl border border-primary/25 p-3 text-sm"><Checkbox checked={allCards} disabled={busy} onCheckedChange={value => setAllCards(value === true)} />Apply to all my cards</label>}
+        <LayoutCoverChoice keepCover={keepCover} onChange={setKeepCover} currentCover={target?.cover_url} layoutCover={pending.template.layout_data.cover_url} allCards={applyAll} disabled={busy} />
+      </>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel><Button onClick={confirm} disabled={busy || (pending?.action === "apply" && !applyAll && !target)} className="min-h-11 gap-2">{busy && <Loader2 className="h-4 w-4 animate-spin" />}{pending?.action === "apply" ? (applyAll ? "Apply to all my cards" : "Apply to this card") : "Update linked layout"}</Button></AlertDialogFooter>
+    </AlertDialogContent></AlertDialog>
   </main>;
 }

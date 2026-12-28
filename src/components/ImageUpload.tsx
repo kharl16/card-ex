@@ -193,25 +193,11 @@ export function ImageUpload({
     }
   };
 
-  const handleRemove = async () => {
+  const handleRemove = () => {
     if (!value) return;
-
-    try {
-      const url = new URL(value);
-      const parts = url.pathname.split(`/storage/v1/object/public/${bucket}/`);
-      const path = parts[1];
-
-      if (path) {
-        await supabase.storage.from(bucket).remove([path]);
-      }
-
-      onChange(null);
-      toast.success("Image removed");
-    } catch (error) {
-      console.error("Remove error:", error);
-      onChange(null);
-      toast.error("Failed to remove image from storage, but it was cleared locally.");
-    }
+    // Keep the stored file: copies, layouts and identical uploads on other cards use the same file.
+    onChange(null);
+    toast.success("Image removed");
   };
 
   const canToggleDisplayMode = showDisplayToggle && value && onDisplayModeChange && !imageError;

@@ -206,7 +206,7 @@ export default function ProductImageManager({ cardId, ownerId, onImagesChange }:
     }
   };
 
-  const handleDelete = async (imageId: string, imageUrl: string) => {
+  const handleDelete = async (imageId: string) => {
     if (!confirm('Are you sure you want to delete this product image?')) {
       return;
     }
@@ -214,15 +214,7 @@ export default function ProductImageManager({ cardId, ownerId, onImagesChange }:
     setDeleting(imageId);
 
     try {
-      // Extract file path from URL
-      const urlParts = imageUrl.split('/');
-      const bucketIndex = urlParts.findIndex(part => part === 'cardex-products');
-      if (bucketIndex !== -1) {
-        const filePath = urlParts.slice(bucketIndex + 1).join('/');
-        
-        // Delete from storage
-        await supabase.storage.from('cardex-products').remove([filePath]);
-      }
+      // Keep the stored file: copies, layouts and identical uploads on other cards use the same file.
 
       // Remove from local state and save
       const newImages = images.filter(img => img.id !== imageId);

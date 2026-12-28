@@ -11,11 +11,13 @@ export async function readLayoutForApplication(templateId: string): Promise<Card
   return data as unknown as CardTemplate;
 }
 
-export async function applyLayoutToOwnedCards(template: CardTemplate, userId: string, keepCover = true) {
+/** Changes only `cardId`. `null` means every owned card, which the database allows for the admin account alone. */
+export async function applyLayoutToOwnedCards(template: CardTemplate, userId: string, keepCover: boolean, cardId: string | null) {
   if (!userId) throw new Error("Sign in to apply a layout.");
   const { data, error } = await supabase.rpc("apply_owned_card_layout", {
     p_template_id: template.id,
     p_keep_cover: keepCover,
+    ...(cardId ? { p_card_id: cardId } : {}),
   });
   if (error) throw error;
   if (!data) throw new Error("No cards were updated.");

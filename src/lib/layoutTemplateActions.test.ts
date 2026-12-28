@@ -18,8 +18,13 @@ beforeEach(() => {
 });
 
 describe("shared layout actions", () => {
-  it("uses the checked database operation to apply and link all owned cards", async () => {
-    expect(await applyLayoutToOwnedCards(template, "owner")).toBe(2);
+  it("changes only the chosen card", async () => {
+    await applyLayoutToOwnedCards(template, "owner", true, "one");
+    expect(db.rpc).toHaveBeenCalledWith("apply_owned_card_layout", { p_template_id: "layout", p_keep_cover: true, p_card_id: "one" });
+  });
+
+  it("targets every owned card only when no single card is named", async () => {
+    expect(await applyLayoutToOwnedCards(template, "owner", true, null)).toBe(2);
     expect(db.rpc).toHaveBeenCalledWith("apply_owned_card_layout", { p_template_id: "layout", p_keep_cover: true });
   });
 
@@ -45,17 +50,17 @@ describe("shared layout actions", () => {
 
   it("does not report success when no cards were updated", async () => {
     db.rpc.mockResolvedValue({ data: 0, error: null });
-    await expect(applyLayoutToOwnedCards(template, "owner")).rejects.toThrow("No cards were updated");
+    await expect(applyLayoutToOwnedCards(template, "owner", true, "one")).rejects.toThrow("No cards were updated");
   });
 
   it("propagates database failures", async () => {
     db.rpc.mockResolvedValue({ data: null, error: new Error("Denied") });
-    await expect(applyLayoutToOwnedCards(template, "owner")).rejects.toThrow("Denied");
+    await expect(applyLayoutToOwnedCards(template, "owner", true, "one")).rejects.toThrow("Denied");
   });
 });
 
 it("explicitly opts into the layout cover for all owned cards", async () => {
-  await applyLayoutToOwnedCards(template, "owner", false);
+  await applyLayoutToOwnedCards(template, "owner", false, null);
   expect(db.rpc).toHaveBeenCalledWith("apply_owned_card_layout", { p_template_id: "layout", p_keep_cover: false });
 });
 

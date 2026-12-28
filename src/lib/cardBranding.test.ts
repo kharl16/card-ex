@@ -19,8 +19,8 @@ describe("public card branding", () => {
     expect(saved.company).toBe("Tagex");
   });
 
-  it("supports applying branding to every card owned by the member", async () => {
-    await saveCardBranding("card-1", "owner", "owner", { title: "Director", subtitle: "Tagex", description: "Real" }, "owned");
+  it("lets the admin account apply branding to all of its cards", async () => {
+    await saveCardBranding("card-1", "owner", "owner", { title: "Director", subtitle: "Tagex", description: "Real" }, "owned", true);
     expect(db.rpc.mock.calls[0][1].p_scope).toBe("owned");
   });
 
@@ -30,7 +30,12 @@ describe("public card branding", () => {
   });
 
   it("blocks a member from applying branding to every member's card", async () => {
-    await expect(saveCardBranding("card-1", "owner", "owner", { title: "Wrong", subtitle: "Wrong", description: "Wrong" }, "all", false)).rejects.toThrow("Only super admins");
+    await expect(saveCardBranding("card-1", "owner", "owner", { title: "Wrong", subtitle: "Wrong", description: "Wrong" }, "all", false)).rejects.toThrow("Only the admin account");
+    expect(db.rpc).not.toHaveBeenCalled();
+  });
+
+  it("never lets a member change their other cards", async () => {
+    await expect(saveCardBranding("card-1", "owner", "owner", { title: "Director", subtitle: "Tagex", description: "Real" }, "owned")).rejects.toThrow("Only the admin account");
     expect(db.rpc).not.toHaveBeenCalled();
   });
 

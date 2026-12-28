@@ -138,15 +138,11 @@ export default function GalleryManager({ cardId }: { cardId: string }) {
   }
 
 
-  async function remove(id: string, url: string) {
+  async function remove(id: string) {
     setSaving(true);
     await supabase.from('card_images').delete().eq('id', id);
     
-    // Best-effort: delete storage object if from our bucket
-    try {
-      const m = url.match(/card-images\/([^?]+)/);
-      if (m) await supabase.storage.from('card-images').remove([m[1]]);
-    } catch {}
+    // Keep the stored file: copies, layouts and identical uploads on other cards use the same file.
     
     setSaving(false);
     toast.success('Image removed');
@@ -248,7 +244,7 @@ export default function GalleryManager({ cardId }: { cardId: string }) {
                 variant="destructive"
                 size="sm"
                 className="absolute right-2 top-2 opacity-0 transition group-hover:opacity-100"
-                onClick={() => remove(r.id, r.url)}
+                onClick={() => remove(r.id)}
                 disabled={saving}
               >
                 Delete

@@ -23,7 +23,7 @@ interface Props {
 
 /** The window that edits one part of the Actual Card. */
 export default function LiveCardSectionEditor({ card, section, onSaved, onClose }: Props) {
-  const { user, isSuperAdmin } = useAuth();
+  const { user, isPermanentSuperAdmin } = useAuth();
   const closeRef = useRef<(() => void) | null>(null);
   const [scope, setScope] = useState<CardBrandingScope>("card");
   const [confirm, setConfirm] = useState<((yes: boolean) => void) | null>(null);
@@ -46,20 +46,21 @@ export default function LiveCardSectionEditor({ card, section, onSaved, onClose 
       user.id,
       { title: saved.title ?? "", subtitle: saved.company ?? "", description: saved.bio ?? "" },
       scope,
-      isSuperAdmin,
+      isPermanentSuperAdmin,
     );
     onSaved();
     toast.success(scope === "owned" ? "Title, company and bio are updated on all your cards." : "Title, company and bio are updated on every member's card.");
     return true;
   };
 
-  const scopeChoice = section === "basics" && (
+  // Members change only this card; reaching other cards is for the admin account.
+  const scopeChoice = section === "basics" && isPermanentSuperAdmin && (
     <fieldset className="space-y-3">
       <legend className="pb-2 text-sm font-medium">Where should title, company and bio apply?</legend>
       <RadioGroup value={scope} onValueChange={(value) => setScope(value as CardBrandingScope)} className="gap-3">
         <Label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-primary/25 px-3"><RadioGroupItem value="card" />Apply to this card only</Label>
         <Label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-primary/25 px-3"><RadioGroupItem value="owned" />Apply to all my cards</Label>
-        {isSuperAdmin && <Label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-primary/25 px-3"><RadioGroupItem value="all" />Apply to every member's card</Label>}
+        <Label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-primary/25 px-3"><RadioGroupItem value="all" />Apply to every member's card</Label>
       </RadioGroup>
     </fieldset>
   );

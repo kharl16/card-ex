@@ -1,3 +1,4 @@
+import { useAuth } from "@/contexts/AuthContext";
 import { uploadOptimizedFile, getRenderUrl } from "@/lib/images";
 import { useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,7 +18,13 @@ type MatchRow = {
   cover_url: string | null;
 };
 
+/** Changes many cards at once, so it exists for the admin account only. */
 export default function BulkCoverReplaceTool() {
+  const { isPermanentSuperAdmin } = useAuth();
+  return isPermanentSuperAdmin ? <BulkCoverReplaceForm /> : null;
+}
+
+function BulkCoverReplaceForm() {
   const [company, setCompany] = useState("");
   const [companies, setCompanies] = useState<{ name: string; count: number }[]>([]);
   const [loadingCompanies, setLoadingCompanies] = useState(false);

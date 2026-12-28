@@ -14,7 +14,7 @@ interface Props {
 
 /** Shows which layout template a card follows; template owners can push this card's design to every linked card. */
 export function LinkedTemplateBanner({ card, onChanged }: Props) {
-  const { user, isSuperAdmin } = useAuth();
+  const { user, isSuperAdmin, isPermanentSuperAdmin } = useAuth();
   const templateId = card.linked_template_id;
   const [template, setTemplate] = useState<{ name: string; owner_id: string } | null>(null);
   const [linkedCount, setLinkedCount] = useState(0);
@@ -47,7 +47,9 @@ export function LinkedTemplateBanner({ card, onChanged }: Props) {
     const { error } = await supabase.from("card_templates").update({ layout_data: snapshot as any }).eq("id", templateId);
     setBusy(null);
     if (error) return toast.error("Couldn't update the template");
-    toast.success(`Template updated. ${linkedCount} linked card${linkedCount === 1 ? "" : "s"} now use this design.`);
+    toast.success(isPermanentSuperAdmin
+      ? `Template updated. ${linkedCount} linked card${linkedCount === 1 ? "" : "s"} now use this design.`
+      : "Template updated. Your other cards were not changed.");
     onChanged();
   };
 
@@ -57,7 +59,9 @@ export function LinkedTemplateBanner({ card, onChanged }: Props) {
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-foreground">Linked to "{template.name}"</p>
         <p className="text-sm text-muted-foreground">
-          This card's look updates automatically when the template changes · {linkedCount} linked card{linkedCount === 1 ? "" : "s"}
+          {canPush && !isPermanentSuperAdmin
+            ? "Updating this template saves the design only; your other cards are not changed"
+            : "This card's look updates automatically when the template changes"} · {linkedCount} linked card{linkedCount === 1 ? "" : "s"}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">

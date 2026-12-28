@@ -24,8 +24,8 @@ export async function saveCardBranding(
   if (!canEditCardBranding(ownerId, userId, isSuperAdmin)) {
     throw new Error("Only the card owner or a super admin can edit this branding.");
   }
-  if (scope === "all" && !isSuperAdmin) {
-    throw new Error("Only super admins can update every member's card.");
+  if (scope !== "card" && !isSuperAdmin) {
+    throw new Error("Only the admin account can change more than one card.");
   }
 
   const { data, error } = await supabase.rpc("save_owned_card_branding", {

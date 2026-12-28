@@ -8,6 +8,8 @@ const db = vi.hoisted(() => ({ update: vi.fn(), eq: vi.fn(), select: vi.fn() }))
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ update: db.update }) } }));
 const backup = vi.hoisted(() => ({ backupCardLayouts: vi.fn(), fillMissingLogo: vi.fn(), getLayoutBackup: vi.fn(), undoCardLayout: vi.fn() }));
 vi.mock("@/lib/layoutBackup", () => backup);
+const auth = vi.hoisted(() => ({ isAdminAccount: false }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "owner" }, isPermanentSuperAdmin: auth.isAdminAccount }) }));
 vi.mock("./TemplateGallery", () => ({ TemplateGallery: ({ onSelectTemplate, currentLayout }: any) => <><p role="status">Current layout: {currentLayout.name || currentLayout.id || "Custom design"}</p><button onClick={() => onSelectTemplate({ id: "layout", name: "Ocean", layout_data: { theme: { primary: "blue" }, cover_url: "/layout.jpg", logo_url: "/layout-logo.png" } })}>Select Ocean</button></> }));
 const card = {
   id: "card",
@@ -22,6 +24,7 @@ const card = {
 afterEach(cleanup);
 beforeEach(() => {
   vi.clearAllMocks();
+  auth.isAdminAccount = false;
   db.update.mockReturnValue({ eq: db.eq });
   db.eq.mockReturnValue({ select: db.select });
   db.select.mockResolvedValue({ data: [{ id: "card" }], error: null });
@@ -63,7 +66,16 @@ it("replaces the cover only after explicitly choosing the layout photo", async (
   });
 });
 
-it("keeps each cover separately when targeting all owned cards", async () => {
+it("gives a member no way to change their other cards", async () => {
+  const applied = open();
+  expect(screen.queryByText("Apply to all my cards", { exact: true })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Apply Template" }));
+  await waitFor(() => expect(applied).toHaveBeenCalledOnce());
+  expect(db.eq).toHaveBeenCalledExactlyOnceWith("id", "card");
+});
+
+it("keeps each cover separately when the admin account targets all of its cards", async () => {
+  auth.isAdminAccount = true;
   const applied = open();
   fireEvent.click(screen.getByText("Apply to all my cards", { exact: true }));
   fireEvent.click(screen.getByRole("button", { name: "Apply Template" }));
