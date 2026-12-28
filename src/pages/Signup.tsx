@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageBackButton } from "@/components/PageBackButton";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,6 +34,7 @@ export default function Signup() {
   const [fullName, setFullName] = useState("");
   const [referralCode, setReferralCode] = useState<string | null>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const signupStarted = useRef(false);
 
 
   useEffect(() => {
@@ -53,15 +54,16 @@ export default function Signup() {
 
   useEffect(() => {
     let leaving = false;
-    // Signed in: open the member's card page unless a specific page was requested.
+    // Existing members must still be able to open referral signup from a card.
+    // Only a sign-in initiated here may leave this page, never initial/refresh events.
     const go = (session: Session | null) => {
       if (!session || leaving) return;
       leaving = true;
       void resolveSignInDestination(session.user, redirectTo).then((to) => navigate(to, { replace: true }));
     };
-    supabase.auth.getSession().then(({ data: { session } }) => go(session));
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => go(session));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" && signupStarted.current) go(session);
+    });
     return () => subscription.unsubscribe();
   }, [navigate, redirectTo]);
 
@@ -98,6 +100,7 @@ export default function Signup() {
     try {
       await verifySignupAllowed(email, token);
 
+      signupStarted.current = true;
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -134,6 +137,7 @@ export default function Signup() {
     } catch (error: any) {
       toast.error(getErrorMessage(error));
     } finally {
+      signupStarted.current = false;
       setLoading(false);
       setCaptchaToken(null);
       resetTurnstile();
