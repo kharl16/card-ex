@@ -236,9 +236,9 @@ export default function CardEditor({ focus }: { focus?: CardEditorFocus } = {}) 
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) return;
     const { data } = await supabase
-      .from("availability_settings")
+      .from("card_availability_settings")
       .select("booking_enabled")
-      .eq("user_id", session.user.id)
+      .eq("card_id", id)
       .maybeSingle();
     // Default to enabled — only hide if owner explicitly disabled it
     setBookingEnabled(data?.booking_enabled !== false);

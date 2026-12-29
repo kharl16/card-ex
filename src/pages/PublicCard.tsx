@@ -131,9 +131,9 @@ export default function PublicCard({ customSlug = false }: PublicCardProps) {
 
       // Check if appointment booking is enabled
       const { data: availSettings } = await supabase
-        .from("availability_settings")
+        .from("card_availability_settings")
         .select("booking_enabled")
-        .eq("user_id", data.user_id)
+        .eq("card_id", data.id)
         .maybeSingle();
       
       // Default to enabled — only hide if owner explicitly disabled it

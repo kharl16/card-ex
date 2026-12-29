@@ -715,6 +715,61 @@ export type Database = {
           },
         ]
       }
+      card_availability_settings: {
+        Row: {
+          booking_enabled: boolean
+          buffer_minutes: number
+          card_id: string
+          created_at: string
+          end_time: string
+          meeting_duration_minutes: number
+          meeting_purposes: NonNullable<Json>
+          start_time: string
+          updated_at: string
+          working_days: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          booking_enabled?: boolean
+          buffer_minutes?: number
+          card_id: string
+          created_at?: string
+          end_time?: string
+          meeting_duration_minutes?: number
+          meeting_purposes?: NonNullable<Json>
+          start_time?: string
+          updated_at?: string
+          working_days?: NonNullable<Json>
+        }
+        Update: {
+          booking_enabled?: boolean
+          buffer_minutes?: number
+          card_id?: string
+          created_at?: string
+          end_time?: string
+          meeting_duration_minutes?: number
+          meeting_purposes?: NonNullable<Json>
+          start_time?: string
+          updated_at?: string
+          working_days?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_availability_settings_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: true
+            referencedRelation: "cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "card_availability_settings_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: true
+            referencedRelation: "cards_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       card_events: {
         Row: {
           card_id: string

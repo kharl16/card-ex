@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -24,10 +25,9 @@ const TIME_OPTIONS = Array.from({ length: 24 }, (_, h) =>
   [0, 30].map((m) => `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`)
 ).flat();
 
-export default function AppointmentSettings() {
+export default function AppointmentSettings({ cardId }: { cardId: string }) {
   const { user } = useAuth();
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const queryClient = useQueryClient();
 
   const [bookingEnabled, setBookingEnabled] = useState(true);
   const [workingDays, setWorkingDays] = useState<string[]>(["monday", "tuesday", "wednesday", "thursday", "friday"]);
@@ -38,57 +38,53 @@ export default function AppointmentSettings() {
   const [purposes, setPurposes] = useState<string[]>(["General Meeting", "Product Demo", "Consultation", "Follow-up"]);
   const [newPurpose, setNewPurpose] = useState("");
 
+  const settingsQuery = useQuery({
+    queryKey: ["card-availability", cardId],
+    enabled: !!user?.id && !!cardId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("card_availability_settings")
+        .select("*").eq("card_id", cardId).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
   useEffect(() => {
-    if (user?.id) loadSettings();
-  }, [user?.id]);
+    if (!settingsQuery.isSuccess) return;
+    const data = settingsQuery.data;
+    setBookingEnabled(data?.booking_enabled ?? true);
+    setWorkingDays(data ? data.working_days as string[] : ["monday", "tuesday", "wednesday", "thursday", "friday"]);
+    setStartTime(data?.start_time ?? "09:00");
+    setEndTime(data?.end_time ?? "17:00");
+    setDuration(data?.meeting_duration_minutes ?? 30);
+    setBuffer(data?.buffer_minutes ?? 15);
+    setPurposes(data ? data.meeting_purposes as string[] : ["General Meeting", "Product Demo", "Consultation", "Follow-up"]);
+    setNewPurpose("");
+  }, [settingsQuery.data, settingsQuery.isSuccess, cardId]);
 
-  const loadSettings = async () => {
-    setLoading(true);
-    const { data } = await supabase
-      .from("availability_settings")
-      .select("*")
-      .eq("user_id", user!.id)
-      .maybeSingle();
-
-    if (data) {
-      setBookingEnabled(data.booking_enabled);
-      setWorkingDays(Array.isArray(data.working_days) ? data.working_days as string[] : []);
-      setStartTime(data.start_time);
-      setEndTime(data.end_time);
-      setDuration(data.meeting_duration_minutes);
-      setBuffer(data.buffer_minutes);
-      setPurposes(Array.isArray(data.meeting_purposes) ? data.meeting_purposes as string[] : []);
-    }
-    setLoading(false);
-  };
-
-  const handleSave = async () => {
-    if (!user?.id) return;
-    setSaving(true);
-
-    const payload = {
-      user_id: user.id,
-      booking_enabled: bookingEnabled,
-      working_days: workingDays,
-      start_time: startTime,
-      end_time: endTime,
-      meeting_duration_minutes: duration,
-      buffer_minutes: buffer,
-      meeting_purposes: purposes,
-    };
-
-    const { error } = await supabase
-      .from("availability_settings")
-      .upsert(payload, { onConflict: "user_id" });
-
-    if (error) {
-      console.error(error);
-      toast.error("Failed to save settings");
-    } else {
-      toast.success("Availability settings saved");
-    }
-    setSaving(false);
-  };
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      if (!user?.id || !cardId) throw new Error("Select your card first");
+      const { error } = await supabase.from("card_availability_settings").upsert({
+        card_id: cardId,
+        booking_enabled: bookingEnabled,
+        working_days: workingDays,
+        start_time: startTime,
+        end_time: endTime,
+        meeting_duration_minutes: duration,
+        buffer_minutes: buffer,
+        meeting_purposes: purposes,
+      }, { onConflict: "card_id" });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["card-availability", cardId] });
+      toast.success("Availability saved for this card only");
+    },
+    onError: () => toast.error("Failed to save settings"),
+  });
+  const saving = saveMutation.isPending;
+  const handleSave = () => saveMutation.mutate();
 
   const toggleDay = (day: string) => {
     setWorkingDays((prev) =>
@@ -108,7 +104,11 @@ export default function AppointmentSettings() {
     setPurposes((prev) => prev.filter((x) => x !== p));
   };
 
-  if (loading) {
+  if (settingsQuery.isError) {
+    return <Card><CardContent className="py-6"><p role="alert">Unable to load this card’s booking hours.</p><Button onClick={() => settingsQuery.refetch()}>Try again</Button></CardContent></Card>;
+  }
+
+  if (settingsQuery.isPending) {
     return (
       <Card>
         <CardContent className="flex items-center justify-center py-12">
@@ -128,10 +128,10 @@ export default function AppointmentSettings() {
               Appointment Booking
             </CardTitle>
             <CardDescription className="mt-1">
-              Let visitors book appointments from your public card
+              These booking hours apply to this card only
             </CardDescription>
           </div>
-          <Switch checked={bookingEnabled} onCheckedChange={setBookingEnabled} />
+          <Switch aria-label="Enable appointment booking" checked={bookingEnabled} onCheckedChange={setBookingEnabled} />
         </div>
       </CardHeader>
 
@@ -240,11 +240,6 @@ export default function AppointmentSettings() {
             </div>
           </div>
 
-          {/* Save Button */}
-          <Button onClick={handleSave} disabled={saving} className="w-full gap-2">
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            {saving ? "Saving..." : "Save Settings"}
-          </Button>
         </CardContent>
       )}
 
@@ -255,6 +250,13 @@ export default function AppointmentSettings() {
           </p>
         </CardContent>
       )}
+      <CardContent>
+          {/* Save Button */}
+          <Button onClick={handleSave} disabled={saving} className="w-full gap-2">
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {saving ? "Saving..." : "Save Settings"}
+          </Button>
+      </CardContent>
     </Card>
   );
 }

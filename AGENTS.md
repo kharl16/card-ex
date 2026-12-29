@@ -48,5 +48,6 @@
 - Open ShareModal first for gallery photo shares (never launching Android's system sheet directly): Save & Open Messenger downloads and opens Messenger, and Share to Other Apps sends file-only Web Share payloads prepared before the tap. Hosted videos share videoUtils provider links.
 - Mark route-overridden static head tags with data-rh="true" so Helmet replaces fallback metadata instead of duplicating it.
 
-- Actual Card editing reuses CardEditor's `focus` mode, so validation and autosave stay in one place.
 - Honor theme.layoutKeepCover in layout writes only to protect covers.
+
+- Scope booking reads and writes to card_availability_settings.card_id, so one card’s schedule never changes another’s.

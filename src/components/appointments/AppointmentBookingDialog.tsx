@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { format, addDays, isBefore, startOfDay, parse } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { Calendar } from "@/components/ui/calendar";
@@ -40,8 +41,27 @@ export default function AppointmentBookingDialog({
   accentColor = "#D4AF37",
 }: AppointmentBookingDialogProps) {
   const [step, setStep] = useState<"date" | "time" | "form" | "success">("date");
-  const [settings, setSettings] = useState<AvailabilitySettings | null>(null);
-  const [loading, setLoading] = useState(true);
+  const settingsQuery = useQuery({
+    queryKey: ["card-availability", cardId],
+    enabled: open && !!cardId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("card_availability_settings")
+        .select("*").eq("card_id", cardId).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  const settings = useMemo<AvailabilitySettings>(() => {
+    const data = settingsQuery.data;
+    return {
+      working_days: data ? data.working_days as string[] : ["monday", "tuesday", "wednesday", "thursday", "friday"],
+      start_time: data?.start_time ?? "09:00",
+      end_time: data?.end_time ?? "17:00",
+      meeting_duration_minutes: data?.meeting_duration_minutes ?? 30,
+      buffer_minutes: data?.buffer_minutes ?? 15,
+      meeting_purposes: data ? data.meeting_purposes as string[] : ["General Meeting", "Product Demo", "Consultation", "Follow-up"],
+    };
+  }, [settingsQuery.data]);
   const [submitting, setSubmitting] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
   const [selectedTime, setSelectedTime] = useState<string>("");
@@ -56,10 +76,9 @@ export default function AppointmentBookingDialog({
 
   useEffect(() => {
     if (open) {
-      loadSettings();
       resetForm();
     }
-  }, [open, cardOwnerUserId]);
+  }, [open, cardId]);
 
   const resetForm = () => {
     setStep("date");
@@ -71,37 +90,6 @@ export default function AppointmentBookingDialog({
     setVisitorMessage("");
     setMeetingPurpose("");
     setBookedSlots([]);
-  };
-
-  const loadSettings = async () => {
-    setLoading(true);
-    const { data } = await supabase
-      .from("availability_settings")
-      .select("*")
-      .eq("user_id", cardOwnerUserId)
-      .maybeSingle();
-
-    if (data) {
-      setSettings({
-        working_days: Array.isArray(data.working_days) ? data.working_days as string[] : JSON.parse(data.working_days as string),
-        start_time: data.start_time,
-        end_time: data.end_time,
-        meeting_duration_minutes: data.meeting_duration_minutes,
-        buffer_minutes: data.buffer_minutes,
-        meeting_purposes: Array.isArray(data.meeting_purposes) ? data.meeting_purposes as string[] : JSON.parse(data.meeting_purposes as string),
-      });
-    } else {
-      // Default settings
-      setSettings({
-        working_days: ["monday", "tuesday", "wednesday", "thursday", "friday"],
-        start_time: "09:00",
-        end_time: "17:00",
-        meeting_duration_minutes: 30,
-        buffer_minutes: 15,
-        meeting_purposes: ["General Meeting", "Product Demo", "Consultation", "Follow-up"],
-      });
-    }
-    setLoading(false);
   };
 
   // Load booked slots when date is selected
@@ -224,10 +212,22 @@ export default function AppointmentBookingDialog({
     }
   };
 
-  if (loading) {
+  if (settingsQuery.isError || settingsQuery.data?.booking_enabled === false) {
+    return <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
+        <DialogHeader><DialogTitle>Book with {cardOwnerName}</DialogTitle></DialogHeader>
+        <p role={settingsQuery.isError ? "alert" : undefined}>{settingsQuery.isError
+          ? "Unable to load this card’s booking hours. Please try again."
+          : "Appointment booking is disabled for this card."}</p>
+      </DialogContent>
+    </Dialog>;
+  }
+
+  if (settingsQuery.isPending) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
+          <DialogHeader><DialogTitle>Book with {cardOwnerName}</DialogTitle></DialogHeader>
           <div className="flex items-center justify-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
@@ -238,7 +238,7 @@ export default function AppointmentBookingDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg">
             <CalendarDays className="h-5 w-5" style={{ color: accentColor }} />

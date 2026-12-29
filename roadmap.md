@@ -126,5 +126,6 @@
 - [x] Make Create Account continue from the returned signed-in session or show a persistent email-confirmation screen; remove blocking event logging and defer auth-listener queries across signup, sign-in and email callback. Simulated phone/laptop checks cover both outcomes; real account creation and inbox delivery remain unverified.
 
 - [x] A card holder's change now stays on one card: layout apply targets a chosen card, multi-card choices (apply, branding, linked-layout push, bulk cover) are kharl16@gmail.com only, photo removal keeps the shared file, and the Mindset save asks which card. Verified by tests and a rolled-back database rehearsal.
-- [ ] Appointment hours and Tools Orb customization are account-wide (shared by all of one owner's cards); waiting on the user to say whether they should become per card.
+- [x] Separate appointment availability per card; all 11 copied schedules retain their hours. Card selection, isolated working days/switches, default schedules and visitor slots pass focused tests and phone/laptop fixture checks. Real signed-in saves remain unverified.
+- [ ] Tools Orb customization is account-wide; waiting on the user's choice about separate settings.
 - [ ] Restore carl-tamayao and the other three cards changed on Dec 28 with "Undo last layout change"; waiting on the user.
