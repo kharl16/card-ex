@@ -4,21 +4,28 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Photographic template scenery repeats at a natural portrait scale, never stretched over a long card. */
+/* Scenery belongs to the stationary viewport/preview frame, never the scrolling card. */
 .card-photographic-backdrop {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   overflow: hidden;
   border-radius: inherit;
   pointer-events: none;
 }
+.card-photographic-backdrop--viewport {
+  position: fixed;
+  border-radius: 0;
+}
+.card-photographic-backdrop--contained {
+  position: absolute;
+}
 .card-photographic-scene {
   position: absolute;
   inset: 0;
-  background-size: auto 880px;
-  background-position: center top;
-  background-repeat: repeat-y;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 .card-photographic-scene::after {
   content: "";

@@ -7,6 +7,7 @@ import CardView from "@/components/CardView";
 import type { CardTemplate, LayoutData } from "@/hooks/useTemplates";
 import type { Tables, Json } from "@/integrations/supabase/types";
 import AmbientThemeBackground from "@/components/ambient/AmbientThemeBackground";
+import CardPhotoBackground from "@/components/ambient/CardPhotoBackground";
 import { getCardAmbientTheme } from "@/lib/ambientThemes";
 import { resolveTemplateThemeBackground } from "@/lib/cardBackgroundPhoto";
 
@@ -156,16 +157,20 @@ export function TemplatePreviewDialog({
         {/* Native scroll container — Radix ScrollArea was hiding the inner
             CardView. A plain overflow-y-auto div renders CardView exactly as
             it appears on the actual card page. */}
-        <div className="relative isolate flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pb-4">
+        <div className="relative isolate flex flex-col flex-1 min-h-0 overflow-hidden">
           <AmbientThemeBackground theme={getCardAmbientTheme(layoutData.theme)} contained />
-          <CardView
-            card={mockCard}
-            socialLinks={socialLinks}
-            productImages={productImages}
-            isInteractive={false}
-            showQRCode={true}
-            showVCardButtons={false}
-          />
+          <CardPhotoBackground theme={mockCard.theme} coverUrl={mockCard.cover_url} contained />
+          <div data-testid="layout-preview-scroll" className="relative z-10 flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pb-4">
+            <CardView
+              externalPhotoBackground
+              card={mockCard}
+              socialLinks={socialLinks}
+              productImages={productImages}
+              isInteractive={false}
+              showQRCode={true}
+              showVCardButtons={false}
+            />
+          </div>
         </div>
 
         <div className="flex gap-3 px-6 py-4 border-t bg-background flex-shrink-0">

@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Plus, CalendarDays } from "lucide-react";
 import AppointmentBookingDialog from "@/components/appointments/AppointmentBookingDialog";
 import AmbientThemeBackground from "@/components/ambient/AmbientThemeBackground";
+import CardPhotoBackground from "@/components/ambient/CardPhotoBackground";
 import { getCardAmbientTheme } from "@/lib/ambientThemes";
 
 type CardData = Tables<"cards">;
@@ -244,8 +245,10 @@ export default function SharedCard() {
       }}
     >
       <AmbientThemeBackground theme={ambientTheme} />
+      <CardPhotoBackground theme={theme} coverUrl={card.cover_url} />
       <div className="relative z-10 mx-auto max-w-2xl transition-all duration-500 overflow-x-hidden">
         <CardView
+          externalPhotoBackground
           card={cardWithEffectiveTheme}
           socialLinks={socialLinks}
           productImages={productImages}

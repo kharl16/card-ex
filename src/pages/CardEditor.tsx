@@ -37,6 +37,7 @@ import { z } from "zod";
 import ThemeCustomizer from "@/components/ThemeCustomizer";
 import AmbientThemeSection from "@/components/editor/sections/AmbientThemeSection";
 import AmbientThemeBackground from "@/components/ambient/AmbientThemeBackground";
+import CardPhotoBackground from "@/components/ambient/CardPhotoBackground";
 import { getCardAmbientTheme } from "@/lib/ambientThemes";
 import SocialMediaLinks from "@/components/SocialMediaLinks";
 import QRCodeCustomizer from "@/components/QRCodeCustomizer";
@@ -1274,8 +1275,10 @@ export default function CardEditor({ focus }: { focus?: CardEditorFocus } = {}) 
         </div>
 
         {/* Live Preview */}
-        <div className="w-full max-w-full overflow-x-hidden lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:scrollbar-thin">
-          <Card className="overflow-hidden border-border/50 transition-all duration-300 w-full">
+        <div className="relative isolate w-full max-w-full overflow-hidden lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)]">
+          <AmbientThemeBackground theme={getCardAmbientTheme(card.theme)} contained staticPreview />
+          <CardPhotoBackground theme={card.theme} coverUrl={card.cover_url} contained />
+          <Card className="relative z-10 overflow-hidden border-border/50 transition-all duration-300 w-full bg-transparent lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:scrollbar-thin">
             <CardHeader className="bg-gradient-to-br from-muted/50 to-muted/20 py-3">
               <CardTitle className="text-center text-sm font-medium">Card Preview</CardTitle>
             </CardHeader>
@@ -1285,8 +1288,8 @@ export default function CardEditor({ focus }: { focus?: CardEditorFocus } = {}) 
                 className="relative isolate w-full max-w-full overflow-hidden rounded-xl"
                 data-preview-ambient-theme={getCardAmbientTheme(card.theme)}
               >
-                <AmbientThemeBackground theme={getCardAmbientTheme(card.theme)} contained />
                 <CardView
+                  externalPhotoBackground
                   card={card}
                   socialLinks={socialLinks}
                   productImages={productImages}

@@ -157,6 +157,8 @@ interface CardViewProps {
   bioBannerSectionPadding?: string;
   /** Owner editing on the Actual Card: shows a labeled edit button on every section. */
   onEditSection?: (section: CardEditSection) => void;
+  /** The page/preview frame paints the stationary photo behind this scrolling card. */
+  externalPhotoBackground?: boolean;
 }
 
 const iconMap: Record<string, any> = {
@@ -274,6 +276,7 @@ export default function CardView({
   bioBannerGapDesktop = "sm:gap-3",
   bioBannerSectionPadding = "px-6 pb-3",
   onEditSection,
+  externalPhotoBackground = false,
 }: CardViewProps) {
   // Global product photos shared across all cards (with this card's hide overrides applied)
   const { visibleGlobals } = useGlobalProductImages(card?.id);
@@ -391,7 +394,7 @@ export default function CardView({
           "--glass-bg": `linear-gradient(145deg, ${theme.windowTint}, ${theme.windowTint})`,
           "--glass-bg-solid": theme.windowTint,
         } : {}),
-        ...(ambientTheme === "classic"
+        ...(backgroundPhoto && externalPhotoBackground ? { background: "transparent" } : ambientTheme === "classic"
           ? getBackgroundStyle()
           : { background: `color-mix(in srgb, ${theme.background || "#010309"} 18%, transparent)` }),
         color: theme?.text || undefined,
@@ -399,8 +402,8 @@ export default function CardView({
         boxShadow: `var(--shadow-luxury), 0 0 0 1px ${basePrimary}15`,
       }}
     >
-      {backgroundPhoto && (
-        <div aria-hidden="true" className="card-photographic-backdrop">
+      {backgroundPhoto && !externalPhotoBackground && (
+        <div aria-hidden="true" className="card-photographic-backdrop" style={{ zIndex: -1 }}>
           <div className="card-photographic-scene" style={{ backgroundImage: `url(${JSON.stringify(backgroundPhoto)})` }} />
         </div>
       )}
