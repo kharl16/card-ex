@@ -73,6 +73,8 @@ export default function AppointmentBookingDialog({
   const [visitorPhone, setVisitorPhone] = useState("");
   const [visitorMessage, setVisitorMessage] = useState("");
   const [meetingPurpose, setMeetingPurpose] = useState("");
+  // Honeypot: real visitors leave this hidden field empty.
+  const [trap, setTrap] = useState("");
 
   useEffect(() => {
     if (open) {
@@ -89,6 +91,7 @@ export default function AppointmentBookingDialog({
     setVisitorPhone("");
     setVisitorMessage("");
     setMeetingPurpose("");
+    setTrap("");
     setBookedSlots([]);
   };
 
@@ -180,7 +183,7 @@ export default function AppointmentBookingDialog({
       if (error) throw error;
 
       // Email the cardholder about this inquiry (sent once, server-side).
-      supabase.functions.invoke("notify-card-inquiry", { body: { appointmentId } })
+      supabase.functions.invoke("notify-card-inquiry", { body: { appointmentId, trap } })
         .catch((e) => console.warn("Inquiry alert failed:", e));
 
       // Auto-create lead from appointment
@@ -333,6 +336,10 @@ export default function AppointmentBookingDialog({
         {/* STEP 3: Contact Form */}
         {step === "form" && (
           <div className="space-y-4">
+            <div className="absolute -left-[10000px] top-0 h-px w-px overflow-hidden" aria-hidden="true">
+              <label htmlFor="appointment-website">Website</label>
+              <input id="appointment-website" type="text" tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} />
+            </div>
             <div className="flex items-center justify-between">
               <Button variant="ghost" size="sm" onClick={() => setStep("time")} className="gap-1">
                 <ArrowLeft className="h-4 w-4" /> Back

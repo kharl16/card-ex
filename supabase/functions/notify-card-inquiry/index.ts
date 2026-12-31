@@ -1,9 +1,13 @@
-// Emails a cardholder when a visitor books an appointment / sends an inquiry on their card.
+// Emails the project owner and cardholder when a visitor books an appointment / sends an inquiry.
 // Public callers only pass an appointment id; the function loads the row itself, sends only
 // for recent bookings, and claims owner_notified_at first so each inquiry emails once.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { notifyOwner } from "npm:@lovable.dev/email-js@0.12.0";
+import { z } from "npm:zod@3.23.8";
+import { buildOwnerNotificationText } from "./ownerNotification.ts";
 
 const RESEND_API_KEY = (Deno.env.get("RESEND_API_KEY") ?? "").trim();
+const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
 const DEFAULT_FROM = "Card-Ex <noreply@tagex.app>";
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -20,13 +24,16 @@ function resolveFrom() {
   return DEFAULT_FROM;
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const bodySchema = z.object({ appointmentId: z.string().uuid(), trap: z.string().max(200).optional() });
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  if (!RESEND_API_KEY) return json({ error: "Email sending is not configured" }, 500);
-  const { appointmentId } = await req.json().catch(() => ({}));
-  if (typeof appointmentId !== "string" || !UUID.test(appointmentId)) return json({ error: "Invalid request" }, 400);
+  const parsedBody = bodySchema.safeParse(await req.json().catch(() => null));
+  if (!parsedBody.success) return json({ error: "Invalid request", fields: parsedBody.error.flatten() }, 400);
+  const { appointmentId, trap } = parsedBody.data;
+  if (!UUID.test(appointmentId)) return json({ error: "Invalid request" }, 400);
+  if (trap) return json({ ok: true, skipped: true });
 
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
@@ -38,11 +45,6 @@ Deno.serve(async (req) => {
   if (!appt) return json({ ok: true, skipped: true });
 
   const { data: card } = await admin.from("cards").select("full_name, user_id").eq("id", appt.card_id).maybeSingle();
-  const ownerId = appt.owner_user_id ?? card?.user_id;
-  const { data: u } = ownerId ? await admin.auth.admin.getUserById(ownerId) : { data: null };
-  const to = u?.user?.email;
-  if (!to) return json({ ok: true, skipped: true });
-
   const first = esc(String(card?.full_name ?? "").split(/\s+/)[0] || "there");
   const rows: [string, string | null][] = [
     ["Name", appt.visitor_name], ["Email", appt.visitor_email], ["Phone", appt.visitor_phone],
@@ -50,6 +52,22 @@ Deno.serve(async (req) => {
     ["Message", appt.visitor_message],
   ];
   const filled = rows.filter(([, v]) => v);
+
+  const ownerResult = await notifyOwner(
+    {
+      subject: "New Card-Ex card inquiry",
+      text: buildOwnerNotificationText(card?.full_name, rows),
+      replyTo: appt.visitor_email || undefined,
+    },
+    { apiKey: LOVABLE_API_KEY, idempotencyKey: `card-inquiry-${appointmentId}` },
+  );
+  console.log("owner notification", JSON.stringify(ownerResult));
+
+  const ownerId = appt.owner_user_id ?? card?.user_id;
+  const { data: u } = ownerId ? await admin.auth.admin.getUserById(ownerId) : { data: null };
+  const to = u?.user?.email;
+  if (!to) return json({ ok: true, skipped: true, ownerNotified: ownerResult.sent === true });
+
   const subject = `New inquiry from ${String(appt.visitor_name).slice(0, 60)}`;
   const html = `<!DOCTYPE html><html><body style="margin:0;background:#010309;font-family:Arial,sans-serif;">
 <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;"><tr><td align="center">
@@ -63,6 +81,8 @@ Deno.serve(async (req) => {
 </table></td></tr></table></body></html>`;
   const text = `New inquiry on your Card-Ex card\n\n${filled.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\nView your leads: https://tagex.app/dashboard/leads`;
 
+  if (!RESEND_API_KEY) return json({ ok: true, ownerNotified: ownerResult.sent === true, cardholderNotified: false });
+
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
@@ -71,7 +91,7 @@ Deno.serve(async (req) => {
   if (!res.ok) {
     console.error("notify-card-inquiry send failed", res.status, await res.text());
     await admin.from("card_appointments").update({ owner_notified_at: null }).eq("id", appointmentId);
-    return json({ ok: false }, 502);
+    return json({ ok: false, ownerNotified: ownerResult.sent === true }, 502);
   }
-  return json({ ok: true });
+  return json({ ok: true, ownerNotified: ownerResult.sent === true, cardholderNotified: true });
 });

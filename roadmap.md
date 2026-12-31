@@ -130,3 +130,4 @@
 - [x] Separate appointment availability per card; all 11 copied schedules retain their hours. Card selection, isolated working days/switches, default schedules and visitor slots pass focused tests and phone/laptop fixture checks. Real signed-in saves remain unverified.
 - [ ] Tools Orb customization is account-wide; waiting on the user's choice about separate settings.
 - [ ] Restore carl-tamayao and the other three cards changed on Dec 28 with "Undo last layout change"; waiting on the user.
+- [x] Email the project owner for every card inquiry while retaining the cardholder alert and Lead Inbox record; deployed function test returned ownerNotified=true, duplicate calls are skipped, and the temporary inquiry was removed.
