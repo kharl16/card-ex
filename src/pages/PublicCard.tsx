@@ -327,7 +327,7 @@ export default function PublicCard({ customSlug = false }: PublicCardProps) {
     >
       <AmbientThemeBackground theme={ambientTheme} />
       <CardPhotoBackground theme={theme} coverUrl={card.cover_url} />
-      <div data-card-page className="relative z-10 mx-auto max-w-2xl overflow-x-hidden pt-[calc(2.75rem+env(safe-area-inset-top))]">
+      <div data-card-page className={`relative z-10 mx-auto max-w-2xl overflow-x-hidden ${isEditing ? "pt-[calc(2.75rem+env(safe-area-inset-top))]" : ""}`}>
         {isEditing ? (
           <div className="fixed inset-x-0 top-0 z-40 mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-b-2xl border-b border-primary/50 bg-background/95 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] shadow-lg backdrop-blur-xl">
             <p className="min-w-0 text-sm font-semibold leading-snug text-foreground">
