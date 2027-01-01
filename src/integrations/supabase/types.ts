@@ -138,13 +138,6 @@ export type Database = {
             referencedRelation: "cards"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "ai_training_qa_card_id_fkey"
-            columns: ["card_id"]
-            isOneToOne: false
-            referencedRelation: "cards_public"
-            referencedColumns: ["id"]
-          },
         ]
       }
       ai_training_qa_history: {
@@ -333,13 +326,6 @@ export type Database = {
             columns: ["card_id"]
             isOneToOne: false
             referencedRelation: "cards"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "analytics_daily_card_id_fkey"
-            columns: ["card_id"]
-            isOneToOne: false
-            referencedRelation: "cards_public"
             referencedColumns: ["id"]
           },
         ]
@@ -700,13 +686,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "card_appointments_card_id_fkey"
-            columns: ["card_id"]
-            isOneToOne: false
-            referencedRelation: "cards_public"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "card_appointments_owner_user_id_fkey"
             columns: ["owner_user_id"]
             isOneToOne: false
@@ -761,13 +740,6 @@ export type Database = {
             referencedRelation: "cards"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "card_availability_settings_card_id_fkey"
-            columns: ["card_id"]
-            isOneToOne: true
-            referencedRelation: "cards_public"
-            referencedColumns: ["id"]
-          },
         ]
       }
       card_events: {
@@ -808,13 +780,6 @@ export type Database = {
             columns: ["card_id"]
             isOneToOne: false
             referencedRelation: "cards"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "card_events_card_id_fkey"
-            columns: ["card_id"]
-            isOneToOne: false
-            referencedRelation: "cards_public"
             referencedColumns: ["id"]
           },
         ]
@@ -938,13 +903,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "card_global_testimony_overrides_card_id_fkey"
-            columns: ["card_id"]
-            isOneToOne: false
-            referencedRelation: "cards_public"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "card_global_testimony_overrides_global_testimony_image_id_fkey"
             columns: ["global_testimony_image_id"]
             isOneToOne: false
@@ -984,13 +942,6 @@ export type Database = {
             referencedRelation: "cards"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "card_images_card_id_fkey"
-            columns: ["card_id"]
-            isOneToOne: false
-            referencedRelation: "cards_public"
-            referencedColumns: ["id"]
-          },
         ]
       }
       card_layout_backups: {
@@ -1025,13 +976,6 @@ export type Database = {
             columns: ["card_id"]
             isOneToOne: true
             referencedRelation: "cards"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "card_layout_backups_card_id_fkey"
-            columns: ["card_id"]
-            isOneToOne: true
-            referencedRelation: "cards_public"
             referencedColumns: ["id"]
           },
         ]
@@ -1074,13 +1018,6 @@ export type Database = {
             columns: ["card_id"]
             isOneToOne: false
             referencedRelation: "cards"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "card_links_card_id_fkey"
-            columns: ["card_id"]
-            isOneToOne: false
-            referencedRelation: "cards_public"
             referencedColumns: ["id"]
           },
         ]
@@ -1978,13 +1915,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "gcash_payment_submissions_card_id_fkey"
-            columns: ["card_id"]
-            isOneToOne: false
-            referencedRelation: "cards_public"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "gcash_payment_submissions_payment_id_fkey"
             columns: ["payment_id"]
             isOneToOne: false
@@ -2597,13 +2527,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "leads_card_id_fkey"
-            columns: ["card_id"]
-            isOneToOne: false
-            referencedRelation: "cards_public"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "leads_owner_user_id_fkey"
             columns: ["owner_user_id"]
             isOneToOne: false
@@ -2849,13 +2772,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "payment_sessions_card_id_fkey"
-            columns: ["card_id"]
-            isOneToOne: false
-            referencedRelation: "cards_public"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "payment_sessions_plan_id_fkey"
             columns: ["plan_id"]
             isOneToOne: false
@@ -2921,13 +2837,6 @@ export type Database = {
             columns: ["card_id"]
             isOneToOne: false
             referencedRelation: "cards"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "payments_card_id_fkey"
-            columns: ["card_id"]
-            isOneToOne: false
-            referencedRelation: "cards_public"
             referencedColumns: ["id"]
           },
           {
@@ -3434,13 +3343,6 @@ export type Database = {
             referencedRelation: "cards"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "prospects_card_id_fkey"
-            columns: ["card_id"]
-            isOneToOne: false
-            referencedRelation: "cards_public"
-            referencedColumns: ["id"]
-          },
         ]
       }
       rate_limits: {
@@ -3582,13 +3484,6 @@ export type Database = {
             columns: ["referred_card_id"]
             isOneToOne: false
             referencedRelation: "cards"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "referrals_referred_card_id_fkey"
-            columns: ["referred_card_id"]
-            isOneToOne: false
-            referencedRelation: "cards_public"
             referencedColumns: ["id"]
           },
           {
@@ -3754,13 +3649,6 @@ export type Database = {
             columns: ["card_id"]
             isOneToOne: false
             referencedRelation: "cards"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "share_links_card_id_fkey"
-            columns: ["card_id"]
-            isOneToOne: false
-            referencedRelation: "cards_public"
             referencedColumns: ["id"]
           },
         ]
@@ -4434,15 +4322,7 @@ export type Database = {
           wallet_pass_url?: string | null
           website?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "cards_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
     }
     Functions: {

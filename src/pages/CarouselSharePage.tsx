@@ -102,8 +102,9 @@ export default function CarouselSharePage() {
     async function loadCard() {
       if (!slug) return;
       
+      // Visitors may only read the public projection, never the full card row.
       const { data, error } = await supabase
-        .from("cards")
+        .from("cards_public" as any)
         .select("*")
         .eq("slug", slug)
         .single();
