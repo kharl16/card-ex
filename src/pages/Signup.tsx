@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { isLeakedPasswordError, LEAKED_PASSWORD_MESSAGE } from "@/lib/passwordError";
 import { PageBackButton } from "@/components/PageBackButton";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
@@ -77,6 +78,7 @@ export default function Signup() {
   }, [navigate, redirectTo]);
 
   const getErrorMessage = (error: any): string => {
+    if (isLeakedPasswordError(error)) return LEAKED_PASSWORD_MESSAGE;
     const message = error?.message?.toLowerCase() || "";
     
     if (message.includes("user already registered") || 
@@ -87,7 +89,7 @@ export default function Signup() {
     }
     
     if (message.includes("password") && message.includes("weak")) {
-      return "Password is too weak. Please use at least 6 characters with a mix of letters and numbers.";
+      return "Password is too weak. Please use at least 8 characters with a mix of letters and numbers.";
     }
 
     if (message.includes("access denied") || message.includes("403") || message.includes("unauthorized")) {

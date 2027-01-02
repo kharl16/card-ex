@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { isLeakedPasswordError, LEAKED_PASSWORD_MESSAGE } from "@/lib/passwordError";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
 import { resolveSignInDestination } from "@/lib/authDestination";
@@ -63,6 +64,7 @@ export default function Auth() {
   }, [navigate, redirectTo]);
 
   const getErrorMessage = (error: any): string => {
+    if (isLeakedPasswordError(error)) return LEAKED_PASSWORD_MESSAGE;
     const message = error?.message?.toLowerCase() || "";
     if (
       message.includes("user already registered") ||

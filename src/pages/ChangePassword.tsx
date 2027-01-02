@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { isLeakedPasswordError, LEAKED_PASSWORD_MESSAGE } from "@/lib/passwordError";
 import { PageBackButton } from "@/components/PageBackButton";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -43,7 +44,7 @@ export default function ChangePassword() {
       navigate("/dashboard", { replace: true });
       window.location.reload();
     } catch (error: any) {
-      toast.error(error.message || "Failed to update password");
+      toast.error(isLeakedPasswordError(error) ? LEAKED_PASSWORD_MESSAGE : error.message || "Failed to update password");
     } finally {
       setSaving(false);
     }

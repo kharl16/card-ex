@@ -133,7 +133,7 @@
 - [x] Email the project owner for every card inquiry while retaining the cardholder alert and Lead Inbox record; deployed function test returned ownerNotified=true, duplicate calls are skipped, and the temporary inquiry was removed.
 
 - [x] Review database security warnings and close card/inquiry exposure paths: private card fields blocked, public projection read-only, hidden-card previews/chat/contact downloads and booked times gated, guest restrictions added, inactive/suspended admin and paid access blocked. Deployed checks, database rollback tests and visitor phone/laptop checks passed; actual signed-in UI saving was not tested.
-- [ ] Enable leaked-password protection in hosted external Supabase Auth; waits on the owner's dashboard setting. Other out-of-scope deep-scan warnings remain active in Security.
+- [ ] Enable leaked-password protection in hosted external Supabase Auth (Supabase Pro plan or above); waits on the owner's dashboard setting. The app's four password screens already explain a leaked-password refusal. Other out-of-scope deep-scan warnings remain active in Security.
 - [x] Fix the ten selected security findings (retired-plan checkout, role-status probing, visit-count race, forged chat turns, 4-hour presentation links, public email trigger, second published card, outside share-image fetch); database rollback tests, server tests and live visitor checks passed. Signed-in presentation viewing, checkout and publishing not tested in the app.
 - [ ] Similar gaps outside the selected findings (resource-admin status check, public resend-confirmation email, daily referral catch-up job refused with 401); waiting on the user's go-ahead.
 
