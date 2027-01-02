@@ -114,11 +114,11 @@ export function useMyReferrals() {
         .select("id, full_name")
         .in("id", referredUserIds);
 
-      // Fetch referred cards (the cards owned by referred users)
+      // Read only visible public card fields; referred cards belong to other members.
       const referredCardIds = referrals?.filter(r => r.referred_card_id).map(r => r.referred_card_id) || [];
       const { data: cards } = referredCardIds.length > 0 
         ? await supabase
-            .from("cards")
+            .from("cards_public")
             .select("id, slug, full_name")
             .in("id", referredCardIds)
         : { data: [] };

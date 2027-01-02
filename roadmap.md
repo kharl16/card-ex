@@ -1,3 +1,4 @@
+- [x] Restore referral View Card lookup through the public-only card projection without widening private card access; covered by referral regression tests and preview fixtures. Real member session remains unavailable.
 - [x] Keep layout scenery stationary across the full screen on public/shared cards and inside preview frames; nine phone/landscape/laptop fixture checks and 61 layout tests pass. Physical-phone feel and signed-in editor scrolling remain unverified.
 - [x] Center and justify the five showcase shortcuts while keeping phone scrolling.
 - [x] Reduce empty space between media and captions/prices in all five showcase rows.
