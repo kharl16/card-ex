@@ -1,3 +1,4 @@
+import { publicCardClient } from "../_shared/publicCardClient.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { profileToVCardV3, type Profile } from "../_shared/canonicalVCard.ts";
@@ -30,12 +31,11 @@ serve(async (req) => {
 
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const supabase = publicCardClient();
 
     // Fetch card data — only published cards may be exported
     const { data: card, error: cardError } = await supabase
-      .from("cards")
+      .from("cards_public")
       .select("*")
       .eq("id", cardId)
       .eq("is_published", true)
@@ -50,18 +50,6 @@ serve(async (req) => {
           status: 404,
         }
       );
-    }
-
-    const { data: ownerProfile } = await supabase
-      .from("profiles")
-      .select("status")
-      .eq("id", card.user_id)
-      .maybeSingle();
-    if (ownerProfile?.status !== "active") {
-      return new Response(JSON.stringify({ error: "Card not found" }), {
-        status: 404,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
     }
 
     // Fetch social links and additional contacts

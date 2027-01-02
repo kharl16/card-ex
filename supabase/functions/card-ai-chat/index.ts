@@ -1,3 +1,4 @@
+import { publicCardClient } from "../_shared/publicCardClient.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.81.1";
 import { sanitizeChatMessages } from "../_shared/chatMessages.ts";
@@ -27,11 +28,10 @@ serve(async (req) => {
 
     // Fetch card data for context
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const supabase = publicCardClient();
 
     const { data: card, error: cardError } = await supabase
-      .from("cards")
+      .from("cards_public")
       .select("full_name, title, company, bio, email, phone, website, location, product_images, social_links")
       .eq("id", cardId)
       .eq("is_published", true)

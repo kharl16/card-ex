@@ -131,3 +131,6 @@
 - [ ] Tools Orb customization is account-wide; waiting on the user's choice about separate settings.
 - [ ] Restore carl-tamayao and the other three cards changed on Dec 28 with "Undo last layout change"; waiting on the user.
 - [x] Email the project owner for every card inquiry while retaining the cardholder alert and Lead Inbox record; deployed function test returned ownerNotified=true, duplicate calls are skipped, and the temporary inquiry was removed.
+
+- [x] Review database security warnings and close card/inquiry exposure paths: private card fields blocked, public projection read-only, hidden-card previews/chat/contact downloads and booked times gated, guest restrictions added, inactive/suspended admin and paid access blocked. Deployed checks, database rollback tests and visitor phone/laptop checks passed; actual signed-in UI saving was not tested.
+- [ ] Enable leaked-password protection in hosted external Supabase Auth; waits on the owner's dashboard setting. Other out-of-scope deep-scan warnings remain active in Security.

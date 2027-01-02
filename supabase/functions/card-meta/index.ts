@@ -1,3 +1,4 @@
+import { publicCardClient } from "../_shared/publicCardClient.ts";
 // Crawler-facing HTML with per-card Open Graph tags.
 // Real users are served the SPA via vercel.json rewrites that only match
 // known bot user agents. This function looks up the card by slug or
@@ -88,12 +89,11 @@ Deno.serve(async (req) => {
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!supabaseUrl || !supabaseServiceKey) throw new Error("Missing Supabase configuration");
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    if (!supabaseUrl) throw new Error("Missing Supabase configuration");
+    const supabase = publicCardClient();
 
     let query = supabase
-      .from("cards")
+      .from("cards_public")
       .select("full_name, title, company, bio, avatar_url, slug, custom_slug, is_published")
       .eq("is_published", true)
       .limit(1);

@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
     for (const card of cardsMissingReferrals) {
       // Skip if plan is not eligible
       if (card.plan_id && !eligiblePlanIds.has(card.plan_id)) {
-        console.log(`Skipped ${card.full_name}: Plan not referral-eligible`);
+        console.log("Skipped ineligible card");
         skippedCount++;
         continue;
       }
@@ -106,10 +106,10 @@ Deno.serve(async (req) => {
       });
 
       if (insertError) {
-        console.error(`Failed to create referral for ${card.full_name}: ${insertError.message}`);
+        console.error("Referral creation failed", { code: insertError.code });
         errors.push(`${card.full_name}: ${insertError.message}`);
       } else {
-        console.log(`Created referral for ${card.full_name}`);
+        console.log("Created referral");
         createdCount++;
       }
     }

@@ -1,0 +1,3 @@
+ALTER POLICY "Exclude guest sessions" ON public.free_access_email_log USING ((((SELECT auth.jwt())->>'is_anonymous')::boolean) IS NOT TRUE) WITH CHECK ((((SELECT auth.jwt())->>'is_anonymous')::boolean) IS NOT TRUE);
+ALTER POLICY "Exclude guest sessions" ON public.global_cover_photos USING ((((SELECT auth.jwt())->>'is_anonymous')::boolean) IS NOT TRUE) WITH CHECK ((((SELECT auth.jwt())->>'is_anonymous')::boolean) IS NOT TRUE);
+ALTER POLICY "Exclude guest sessions" ON public.global_videos USING ((((SELECT auth.jwt())->>'is_anonymous')::boolean) IS NOT TRUE) WITH CHECK ((((SELECT auth.jwt())->>'is_anonymous')::boolean) IS NOT TRUE);
