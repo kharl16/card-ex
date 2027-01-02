@@ -4377,6 +4377,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      consume_card_event_slot: {
+        Args: { _card_id: string; _ip_hash: string }
+        Returns: boolean
+      }
+      consume_job_token: {
+        Args: { _job: string; _token: string }
+        Returns: boolean
+      }
       create_referral_payout_batch: {
         Args: { p_min_amount?: number }
         Returns: {

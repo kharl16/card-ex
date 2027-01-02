@@ -92,7 +92,7 @@ export default function BillingSuccess() {
       .eq("id", cardId);
 
     if (error) {
-      toast.error("Failed to publish card");
+      toast.error(error.message.startsWith("You can only have one published card") ? error.message : "Failed to publish card");
       setPublishing(false);
       return;
     }

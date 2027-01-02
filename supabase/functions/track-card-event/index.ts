@@ -14,9 +14,6 @@ const eventSchema = z.object({
   share_code: z.string().max(50).regex(/^[a-zA-Z0-9_-]*$/).optional().nullable(),
 });
 
-const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
-const MAX_EVENTS_PER_WINDOW = 10;
-
 function hashIP(ip: string): string {
   // Simple hash function for IP addresses - produces non-reversible hash
   let hash = 0;
@@ -54,64 +51,14 @@ function anonymizeReferrer(ref: string | null): string | null {
   }
 }
 
+// Counted in one database step, so simultaneous requests cannot slip past the limit.
 async function checkRateLimit(supabase: any, ipHash: string, cardId: string): Promise<boolean> {
-  const windowStart = new Date(Date.now() - RATE_LIMIT_WINDOW_MS);
-
-  // Try to get existing rate limit record
-  const { data: existing, error: selectError } = await supabase
-    .from('rate_limits')
-    .select('event_count, window_start')
-    .eq('ip_hash', ipHash)
-    .eq('card_id', cardId)
-    .single();
-
-  if (selectError && selectError.code !== 'PGRST116') {
-    console.error('Rate limit check failed', { error_code: selectError.code });
+  const { data, error } = await supabase.rpc('consume_card_event_slot', { _ip_hash: ipHash, _card_id: cardId });
+  if (error) {
+    console.error('Rate limit check failed', { error_code: error.code });
     return true; // Allow on error to prevent false blocks
   }
-
-  // If no record exists or window expired, create new record
-  if (!existing || new Date(existing.window_start) < windowStart) {
-    const { error: upsertError } = await supabase
-      .from('rate_limits')
-      .upsert({
-        ip_hash: ipHash,
-        card_id: cardId,
-        event_count: 1,
-        window_start: new Date(),
-        updated_at: new Date(),
-      }, {
-        onConflict: 'ip_hash,card_id'
-      });
-
-    if (upsertError) {
-      console.error('Rate limit upsert failed', { error_code: upsertError.code });
-      return true; // Allow on error
-    }
-    return true;
-  }
-
-  // Check if limit exceeded
-  if (existing.event_count >= MAX_EVENTS_PER_WINDOW) {
-    return false;
-  }
-
-  // Increment counter
-  const { error: updateError } = await supabase
-    .from('rate_limits')
-    .update({
-      event_count: existing.event_count + 1,
-      updated_at: new Date(),
-    })
-    .eq('ip_hash', ipHash)
-    .eq('card_id', cardId);
-
-  if (updateError) {
-    console.error('Rate limit update failed', { error_code: updateError.code });
-    return true; // Allow on error
-  }
-
-  return true;
+  return data === true;
 }
 
 serve(async (req) => {

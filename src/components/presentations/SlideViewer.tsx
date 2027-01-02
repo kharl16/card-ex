@@ -83,8 +83,8 @@ export function SlideViewer({ url, title }: SlideViewerProps) {
     setLoading(true);
     setError(null);
     setPage(1);
-    // Streams by range so the first slide shows before the whole file downloads.
-    const task = pdfjs.getDocument({ url, disableAutoFetch: true, rangeChunkSize: 1 << 20 });
+    // One streamed request: the link expires after a minute, so nothing may be fetched later.
+    const task = pdfjs.getDocument({ url, disableRange: true });
     task.onProgress = (p: { loaded: number; total: number }) => {
       if (p.total) setProgress(Math.round((p.loaded / p.total) * 100));
     };

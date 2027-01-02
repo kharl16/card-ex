@@ -16,6 +16,8 @@ interface Item {
 }
 
 const BUCKET = "member-presentations";
+// Long enough to start the download (one request), short enough that removed access applies.
+const LINK_SECONDS = 60;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
 
@@ -52,7 +54,7 @@ export default function DashboardPresentations() {
   const open = async (item: Item) => {
     setActive(item);
     setUrl(null);
-    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(item.file_path, 60 * 60 * 4);
+    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(item.file_path, LINK_SECONDS);
     if (error || !data) { toast.error("Couldn't open this presentation"); setActive(null); return; }
     setUrl(data.signedUrl);
     window.scrollTo({ top: 0, behavior: "smooth" });

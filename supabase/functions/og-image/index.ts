@@ -4,6 +4,7 @@
 // making a second request.
 
 import { fetchPublicRemoteUrl } from "../_shared/urlSafety.ts";
+import { isOwnStorageImage } from "./avatarSource.ts";
 import { wrapPreviewDescription } from "../_shared/socialPreview.ts";
 
 const corsHeaders = {
@@ -31,10 +32,12 @@ function escapeXml(s: string): string {
 }
 
 async function fetchAvatarAsDataUri(url: string): Promise<string | null> {
+  // Only photos uploaded to this app are fetched; anything else falls back to initials.
+  if (!isOwnStorageImage(url, Deno.env.get("SUPABASE_URL") ?? "")) return null;
   try {
     const res = await fetchPublicRemoteUrl(url, {
       headers: { "User-Agent": "Card-Ex OG Image Composer" },
-    });
+    }, 0);
     if (!res.ok) return null;
     const contentType = res.headers.get("content-type") || "image/jpeg";
     if (!contentType.startsWith("image/")) return null;

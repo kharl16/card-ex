@@ -1,7 +1,7 @@
 import { publicCardClient } from "../_shared/publicCardClient.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.81.1";
-import { sanitizeChatMessages } from "../_shared/chatMessages.ts";
+import { buildModelMessages } from "../_shared/chatMessages.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -14,10 +14,10 @@ serve(async (req) => {
 
   try {
     const { messages, cardId } = await req.json();
-    const safeMessages = sanitizeChatMessages(messages);
+    const modelMessages = buildModelMessages(messages);
 
-    if (!cardId) {
-      return new Response(JSON.stringify({ error: "cardId is required" }), {
+    if (!cardId || !modelMessages.length) {
+      return new Response(JSON.stringify({ error: "cardId and a question are required" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -120,7 +120,7 @@ RULES:
         model: "google/gemini-3-flash-preview",
         messages: [
           { role: "system", content: systemPrompt },
-          ...safeMessages,
+          ...modelMessages,
         ],
         stream: true,
       }),

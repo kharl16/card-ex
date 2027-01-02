@@ -1,7 +1,7 @@
 // Sends the free-week emails: a reminder 2 days before a cardholder's free access ends,
 // and a notice when it has ended. Each email goes out once per person (reserved in the
 // database before sending), so repeated or overlapping runs never send duplicates.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const APP_URL = "https://tagex.app";
 const DEFAULT_FROM = "Card-Ex <noreply@tagex.app>";
@@ -92,7 +92,7 @@ async function deliveryStatus(id: string): Promise<string | null> {
   return (body?.last_event as string | undefined) ?? null;
 }
 
-type Admin = ReturnType<typeof createClient>;
+type Admin = SupabaseClient;
 
 /** Builds and sends one free-week email for a member. Returns where it went. */
 async function sendFor(admin: Admin, userId: string, cardIdHint: string | null, kind: Kind, endsAt: string, isTest = false) {
@@ -123,6 +123,14 @@ async function sendFor(admin: Admin, userId: string, cardIdHint: string | null, 
     });
     throw e;
   }
+}
+
+async function isScheduledRun(req: Request, admin: Admin) {
+  const token = req.headers.get("x-job-token") ?? "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token)) return false;
+  const { data, error } = await admin.rpc("consume_job_token", { _token: token, _job: "send-free-access-emails" });
+  if (error) console.error("consume_job_token failed:", error.message);
+  return data === true;
 }
 
 /**
@@ -165,9 +173,11 @@ Deno.serve(async (req) => {
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-  if (!RESEND_API_KEY) return json({ error: "Email sending is not configured" }, 500);
-
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+  // Only the scheduled database job may start a run; it sends a one-time token.
+  if (!(await isScheduledRun(req, admin))) return json({ error: "Unauthorized" }, 401);
+  if (!RESEND_API_KEY) return json({ error: "Email sending is not configured" }, 500);
   const { data: due, error } = await admin.rpc("claim_free_access_emails");
   if (error) {
     console.error("claim_free_access_emails failed:", error.message);

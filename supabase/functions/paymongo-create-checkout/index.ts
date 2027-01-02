@@ -87,7 +87,8 @@ Deno.serve(async (req) => {
       .from("card_plans")
       .select("id, name, retail_price")
       .eq("id", planId)
-      .single();
+      .eq("is_active", true) // retired plans can no longer be bought
+      .maybeSingle();
 
     if (!plan) {
       return new Response(JSON.stringify({ error: "Plan not found" }), {
